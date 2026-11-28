@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plan accumulateHealth="true" convex="false">
+	<item parent="-1" index="0">
+		<block lx="2" ly="-1.5" lz="-14" ux="5" uy="1.5" uz="-10" index="3" material="0" look="1" up="3" color="ff2e3136"/>
+	</item>
+	<item parent="0" index="1">
+		<block lx="-5" ly="-1.5" lz="-14" ux="-2" uy="1.5" uz="-10" index="3" material="0" look="1" up="3" color="ff2e3136"/>
+	</item>
+	<item parent="0" index="2">
+		<block lx="-2" ly="-1.5" lz="-14" ux="2" uy="1.5" uz="-10" index="52" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="3">
+		<block lx="-5" ly="1.5" lz="-14" ux="5" uy="2" uz="-10" index="1" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="4">
+		<block lx="-5" ly="-2" lz="-14" ux="5" uy="-1.5" uz="-10" index="1" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="5">
+		<block lx="3" ly="-1.5" lz="-10" ux="5" uy="1.5" uz="-4" index="7" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="6">
+		<block lx="-5" ly="-1.5" lz="-10" ux="-3" uy="1.5" uz="-4" index="7" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="7">
+		<block lx="-3" ly="-1.5" lz="-10" ux="3" uy="1.5" uz="-6" index="52" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="8">
+		<block lx="-3" ly="-1.5" lz="-6" ux="3" uy="1.5" uz="-2" index="6" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="9">
+		<block lx="3" ly="-1.5" lz="-4" ux="5" uy="1.5" uz="0" index="1" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="10">
+		<block lx="-5" ly="-1.5" lz="-4" ux="-3" uy="1.5" uz="0" index="1" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="11">
+		<block lx="-1" ly="-1.5" lz="-2" ux="1" uy="1.5" uz="0" index="53" material="1" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="12">
+		<block lx="1" ly="-1.5" lz="-2" ux="3" uy="1.5" uz="0" index="5" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="13">
+		<block lx="-3" ly="-1.5" lz="-2" ux="-1" uy="1.5" uz="0" index="5" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="14">
+		<block lx="-3" ly="-1.5" lz="0" ux="3" uy="1.5" uz="2" index="15" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="15">
+		<block lx="3" ly="-1.5" lz="0" ux="5" uy="1.5" uz="4" index="7" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="16">
+		<block lx="-5" ly="-1.5" lz="0" ux="-3" uy="1.5" uz="4" index="7" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="17">
+		<block lx="-3" ly="-1.5" lz="2" ux="3" uy="1.5" uz="4" index="1" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="18">
+		<block lx="-3" ly="-1.5" lz="4" ux="3" uy="1.5" uz="10" index="1" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="19">
+		<block lx="-3" ly="-1.5" lz="10" ux="3" uy="1.5" uz="12" index="8" material="1" look="1" up="3" color="ffd0d4da"/>
+	</item>
+	<item parent="0" index="20">
+		<block lx="-3" ly="0" lz="12" ux="3" uy="1.5" uz="14" index="104" material="1" look="2" up="5" color="ffd0d4da"/>
+	</item>
+	<item parent="0" index="21">
+		<block lx="-3" ly="-1.5" lz="12" ux="3" uy="0" uz="14" index="104" material="1" look="3" up="5" color="ffd0d4da"/>
+	</item>
+	<item parent="0" index="22">
+		<block lx="3" ly="-1.5" lz="4" ux="5" uy="1.5" uz="7" index="100" material="0" look="0" up="5" color="ffe07a1f"/>
+	</item>
+	<item parent="0" index="23">
+		<block lx="-5" ly="-1.5" lz="4" ux="-3" uy="1.5" uz="7" index="100" material="0" look="1" up="5" color="ffe07a1f"/>
+	</item>
+	<item parent="0" index="24">
+		<block lx="-3" ly="1.5" lz="-10" ux="3" uy="2" uz="12" index="8" material="1" look="1" up="3" color="ffd0d4da"/>
+	</item>
+	<item parent="0" index="25">
+		<block lx="-3" ly="-2" lz="-10" ux="3" uy="-1.5" uz="12" index="8" material="1" look="1" up="3" color="ffd0d4da"/>
+	</item>
+	<item parent="0" index="26">
+		<block lx="3" ly="1.5" lz="-10" ux="5" uy="2" uz="4" index="104" material="1" look="0" up="3" color="ffd0d4da"/>
+	</item>
+	<item parent="0" index="27">
+		<block lx="-5" ly="1.5" lz="-10" ux="-3" uy="2" uz="4" index="104" material="1" look="1" up="3" color="ffd0d4da"/>
+	</item>
+	<item parent="0" index="28">
+		<block lx="3" ly="-2" lz="-10" ux="5" uy="-1.5" uz="4" index="104" material="1" look="0" up="2" color="ffd0d4da"/>
+	</item>
+	<item parent="0" index="29">
+		<block lx="-5" ly="-2" lz="-10" ux="-3" uy="-1.5" uz="4" index="104" material="1" look="1" up="2" color="ffd0d4da"/>
+	</item>
+	<item parent="0" index="30">
+		<block lx="5" ly="-1" lz="-12" ux="8" uy="1" uz="2" index="1" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="31">
+		<block lx="-8" ly="-1" lz="-12" ux="-5" uy="1" uz="2" index="1" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="32">
+		<block lx="5" ly="-1" lz="2" ux="8" uy="1" uz="5" index="100" material="0" look="0" up="5" color="ffe07a1f"/>
+	</item>
+	<item parent="0" index="33">
+		<block lx="-8" ly="-1" lz="2" ux="-5" uy="1" uz="5" index="100" material="0" look="1" up="5" color="ffe07a1f"/>
+	</item>
+	<item parent="0" index="34">
+		<block lx="5" ly="-1" lz="-14" ux="8" uy="1" uz="-12" index="100" material="0" look="0" up="4" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="35">
+		<block lx="-8" ly="-1" lz="-14" ux="-5" uy="1" uz="-12" index="100" material="0" look="1" up="4" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="36">
+		<block lx="8" ly="-0.2" lz="-10" ux="8.15" uy="0.2" uz="0" index="150" material="0" look="1" up="3" color="ffff8a1c"/>
+	</item>
+	<item parent="0" index="37">
+		<block lx="-8.15" ly="-0.2" lz="-10" ux="-8" uy="0.2" uz="0" index="150" material="0" look="1" up="3" color="ffff8a1c"/>
+	</item>
+	<item parent="0" index="38">
+		<block lx="-1.5" ly="2" lz="0" ux="1.5" uy="3.5" uz="5" index="1" material="0" look="1" up="3" color="ff6b7078"/>
+	</item>
+	<item parent="0" index="39">
+		<block lx="-1.5" ly="2" lz="5" ux="1.5" uy="3.5" uz="7" index="171" material="0" look="2" up="5" color="ff6fd3ff"/>
+	</item>
+	<item parent="0" index="40">
+		<block lx="-1.5" ly="2" lz="-2" ux="1.5" uy="3.5" uz="0" index="100" material="0" look="2" up="4" color="ff6b7078"/>
+	</item>
+</plan>

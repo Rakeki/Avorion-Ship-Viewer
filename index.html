@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Avorion Build Viewer</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <aside id="panel">
+    <h1>AVORION<span>BUILD VIEWER</span></h1>
+
+    <section>
+      <label class="file-btn">
+        <input type="file" id="file" accept=".xml,text/xml" hidden />
+        Open ship / station .xml
+      </label>
+      <p class="hint">Or drop a file anywhere. Saved ships are in <code>%APPDATA%\Avorion\ships</code>, workshop builds in <code>steamapps\workshop\content\445220\&lt;id&gt;\</code> (<code>design.xml</code> / <code>plan.xml</code>).</p>
+      <div id="info" class="info">No build loaded.</div>
+    </section>
+
+    <section>
+      <h2>Style</h2>
+      <label>Ink thickness <output id="thicknessOut"></output>
+        <input type="range" id="thickness" min="0" max="4" step="0.1" value="1.6" /></label>
+      <label>Hatching <input type="range" id="hatching" min="0" max="1" step="0.05" value="1" /></label>
+      <label>Panel lines <input type="range" id="panelLines" min="0" max="1" step="0.05" value="1" /></label>
+      <label>Grain <input type="range" id="grain" min="0" max="1" step="0.05" value="1" /></label>
+      <label>Saturation <input type="range" id="saturation" min="0.5" max="2" step="0.05" value="1.35" /></label>
+      <label>Light angle <input type="range" id="lightAngle" min="-180" max="180" step="5" value="-30" /></label>
+      <label>Light glow <output id="glowOut"></output>
+        <input type="range" id="glow" min="0" max="2" step="0.05" value="0.05" /></label>
+      <label>Glow size <output id="glowSizeOut"></output>
+        <input type="range" id="glowSize" min="4" max="60" step="1" value="4" /></label>
+      <label class="inline">Ink <input type="color" id="inkColor" value="#130d0d" /></label>
+      <label class="check"><input type="checkbox" id="mirror" /> Mirror (flip left/right)</label>
+    </section>
+
+    <section>
+      <h2>GIF export</h2>
+      <div class="row">
+        <label class="inline">Size
+          <select id="gifSize">
+            <option value="320">320px</option>
+            <option value="480" selected>480px</option>
+            <option value="640">640px</option>
+            <option value="800">800px</option>
+          </select></label>
+        <label class="inline">Frames
+          <select id="gifFrames">
+            <option value="36">36</option>
+            <option value="60" selected>60</option>
+            <option value="90">90</option>
+            <option value="120">120</option>
+          </select></label>
+      </div>
+      <label>Duration <output id="gifSecondsOut"></output>
+        <input type="range" id="gifSeconds" min="2" max="12" step="0.5" value="5" /></label>
+      <label>Camera tilt (top-down) <output id="gifTiltOut"></output>
+        <input type="range" id="gifTilt" min="0" max="60" step="1" value="22" /></label>
+      <label>Zoom <output id="gifZoomOut"></output>
+        <input type="range" id="gifZoom" min="0.6" max="1.6" step="0.05" value="1" /></label>
+      <button id="previewSpin">Preview spin</button>
+      <label>File name
+        <input type="text" id="exportName" value="ship" spellcheck="false" /></label>
+      <p class="hint">GIFs export with a transparent background.</p>
+      <button id="exportGif" class="primary" disabled>Export 360° GIF</button>
+      <div id="progress" class="progress" hidden><div></div></div>
+    </section>
+  </aside>
+
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <div id="drop">Drop an Avorion .xml here</div>
+    <div id="empty">Open a ship or station file to begin</div>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

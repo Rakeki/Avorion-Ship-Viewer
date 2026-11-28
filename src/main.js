@@ -1,0 +1,254 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { parsePlan, buildGeometry } from './plan.js';
+import { StyledRenderer } from './renderer.js';
+import { exportTurntableGif } from './gif.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('view');
+const styled = new StyledRenderer(canvas);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+camera.position.set(30, 20, 30);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+
+let mesh = null;
+let blocks = null;
+let fileName = 'ship';
+let spinning = false;
+let spinAngle = 0;
+
+// ---------- settings -> uniforms ----------
+function hexToVec(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+}
+function applySettings() {
+  const cu = styled.compositeMaterial.uniforms;
+  const gu = styled.gbufferMaterial.uniforms;
+  cu.thickness.value = +$('thickness').value;
+  cu.hatching.value = +$('hatching').value;
+  cu.panelLines.value = +$('panelLines').value;
+  cu.grain.value = +$('grain').value;
+  cu.inkColor.value.copy(hexToVec($('inkColor').value));
+  cu.bgAlpha.value = 0; // ship is drawn over the space backdrop in the app and over transparency in GIFs
+  gu.saturation.value = +$('saturation').value;
+  cu.glow.value = +$('glow').value;
+  styled.glowSize = +$('glowSize').value;
+  $('glowOut').textContent = (+$('glow').value).toFixed(2) + '×';
+  $('glowSizeOut').textContent = $('glowSize').value + 'px';
+  const a = (+$('lightAngle').value * Math.PI) / 180;
+  gu.lightDir.value.set(Math.sin(a) * 0.62, 0.72, Math.cos(a) * 0.62).normalize();
+  $('thicknessOut').textContent = (+$('thickness').value).toFixed(1) + 'px';
+  $('gifSecondsOut').textContent = $('gifSeconds').value + 's';
+  $('gifTiltOut').textContent = $('gifTilt').value + '°';
+  $('gifZoomOut').textContent = (+$('gifZoom').value).toFixed(2) + '×';
+}
+document.querySelectorAll('#panel input, #panel select').forEach((el) => {
+  if (el.id === 'file') return;
+  el.addEventListener('input', () => {
+    if (el.id === 'mirror' && blocks) rebuild();
+    applySettings();
+  });
+});
+applySettings();
+
+// ---------- loading ----------
+function setInfo(text) { $('info').textContent = text; }
+
+async function loadFile(file) {
+  try {
+    setInfo('Loading ' + file.name + '…');
+    const text = await file.text();
+    blocks = parsePlan(text);
+    fileName = file.name.replace(/\.xml$/i, '');
+    // Workshop files are all called design.xml / plan.xml: use the folder id if the browser gives us a path.
+    if (/^(design|plan)$/i.test(fileName) && file.webkitRelativePath) {
+      fileName = file.webkitRelativePath.split('/').slice(-2, -1)[0] || fileName;
+    }
+    $('exportName').value = /^(design|plan)$/i.test(fileName) ? 'workshop-ship' : fileName;
+    rebuild();
+    frameCamera();
+    $('empty').style.display = 'none';
+    $('exportGif').disabled = false;
+  } catch (e) {
+    console.error(e);
+    setInfo('Could not load ' + file.name + ':\n' + e.message);
+  }
+}
+
+function rebuild() {
+  if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
+  const geo = buildGeometry(blocks, { mirror: $('mirror').checked });
+  mesh = new THREE.Mesh(geo, styled.gbufferMaterial);
+  scene.add(mesh);
+  const bb = geo.boundingBox;
+  const s = new THREE.Vector3(); bb.getSize(s);
+  setInfo(`${fileName}\n${blocks.length.toLocaleString()} blocks\n` +
+    `${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} m`);
+}
+
+function frameCamera() {
+  const sph = mesh.geometry.boundingSphere;
+  const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+  const halfV = THREE.MathUtils.degToRad(camera.fov / 2);
+  const fit = Math.atan(Math.min(Math.tan(halfV), Math.tan(halfV) * aspect)); // fit the narrower side
+  const dist = sph.radius / Math.sin(fit) * 1.05;
+  const tilt = THREE.MathUtils.degToRad(+$('gifTilt').value);
+  const a = THREE.MathUtils.degToRad(35);
+  controls.target.copy(sph.center);
+  camera.position.set(
+    sph.center.x + dist * Math.cos(tilt) * Math.sin(a),
+    sph.center.y + dist * Math.sin(tilt),
+    sph.center.z + dist * Math.cos(tilt) * Math.cos(a),
+  );
+  camera.near = Math.max(dist / 200, 0.01);
+  camera.far = dist * 6;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+$('file').addEventListener('change', (e) => e.target.files[0] && loadFile(e.target.files[0]));
+let dragDepth = 0;
+window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dragging'); } });
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+  const f = e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+
+// ---------- preview spin (same camera path as the GIF) ----------
+$('previewSpin').addEventListener('click', () => {
+  if (!mesh) return;
+  spinning = !spinning;
+  $('previewSpin').textContent = spinning ? 'Stop spin' : 'Preview spin';
+  controls.enabled = !spinning;
+  if (!spinning) frameCamera();
+});
+canvas.addEventListener('pointerdown', () => { if (spinning) $('previewSpin').click(); });
+
+function turntableCamera(cam, angle, aspect = 1) {
+  const sph = mesh.geometry.boundingSphere;
+  const tilt = THREE.MathUtils.degToRad(+$('gifTilt').value);
+  const zoom = +$('gifZoom').value;
+  const halfFov = THREE.MathUtils.degToRad(cam.fov / 2);
+  const fit = Math.min(Math.tan(halfFov), Math.tan(halfFov) * aspect);
+  const dist = (sph.radius / Math.sin(Math.atan(fit))) * 1.02 / zoom;
+  cam.position.set(
+    sph.center.x + dist * Math.cos(tilt) * Math.sin(angle),
+    sph.center.y + dist * Math.sin(tilt),
+    sph.center.z + dist * Math.cos(tilt) * Math.cos(angle),
+  );
+  cam.lookAt(sph.center);
+  cam.near = Math.max(dist - sph.radius * 1.5, dist / 200, 0.01);
+  cam.far = dist + sph.radius * 1.5;
+  cam.updateProjectionMatrix();
+}
+
+// ---------- space backdrop (app only; GIFs are transparent) ----------
+function paintSpace() {
+  const stage = $('stage');
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  let seed = 1337;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = '#03060b';
+  g.fillRect(0, 0, w, h);
+  // nebula clouds
+  const nebula = [[0.72, 0.28, 'rgba(50,110,170,0.30)'], [0.18, 0.78, 'rgba(120,50,140,0.22)'], [0.45, 0.55, 'rgba(30,80,120,0.16)'], [0.9, 0.85, 'rgba(160,80,40,0.12)']];
+  for (const [x, y, col] of nebula) {
+    const r = Math.max(w, h) * (0.35 + rnd() * 0.25);
+    const grad = g.createRadialGradient(x * w, y * h, 0, x * w, y * h, r);
+    grad.addColorStop(0, col);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+  }
+  // stars
+  const count = Math.floor((w * h) / 900);
+  for (let i = 0; i < count; i++) {
+    const x = rnd() * w, y = rnd() * h, m = rnd();
+    const size = m > 0.985 ? 1.6 : m > 0.9 ? 1.1 : 0.6;
+    const tint = rnd();
+    g.fillStyle = tint > 0.85 ? `rgba(255,220,180,${0.4 + m * 0.6})` : tint > 0.7 ? `rgba(180,220,255,${0.4 + m * 0.6})` : `rgba(255,255,255,${0.25 + m * 0.6})`;
+    g.beginPath(); g.arc(x, y, size, 0, Math.PI * 2); g.fill();
+    if (m > 0.993) { // a few bright stars with glow
+      const glow = g.createRadialGradient(x, y, 0, x, y, 6);
+      glow.addColorStop(0, 'rgba(200,230,255,0.5)'); glow.addColorStop(1, 'rgba(200,230,255,0)');
+      g.fillStyle = glow; g.fillRect(x - 6, y - 6, 12, 12);
+    }
+  }
+  stage.style.background = `url(${c.toDataURL()}) center / cover no-repeat, #03060b`;
+}
+paintSpace();
+let spaceTimer;
+window.addEventListener('resize', () => { clearTimeout(spaceTimer); spaceTimer = setTimeout(paintSpace, 200); });
+
+// ---------- render loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = (now - last) / 1000; last = now;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const pr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.floor(w * pr), H = Math.floor(h * pr);
+  if (canvas.width !== W || canvas.height !== H) styled.renderer.setPixelRatio(pr), styled.renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  if (mesh) {
+    if (spinning) {
+      spinAngle += (dt / +$('gifSeconds').value) * Math.PI * 2;
+      turntableCamera(camera, spinAngle + THREE.MathUtils.degToRad(35), w / h);
+    } else {
+      camera.updateProjectionMatrix();
+      controls.update();
+    }
+    styled.render(scene, camera, styled.renderer.domElement.width, styled.renderer.domElement.height, null, pr);
+  } else {
+    styled.renderer.setRenderTarget(null);
+    styled.renderer.clear();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- GIF export ----------
+$('exportGif').addEventListener('click', async () => {
+  if (!mesh) return;
+  const btn = $('exportGif');
+  const bar = $('progress');
+  btn.disabled = true;
+  bar.hidden = false;
+  const setP = (p, label) => { bar.firstElementChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = label; };
+  try {
+    const bytes = await exportTurntableGif({
+      styled, scene,
+      size: +$('gifSize').value,
+      frames: +$('gifFrames').value,
+      seconds: +$('gifSeconds').value,
+      transparent: true,
+      placeCamera: (cam, angle) => turntableCamera(cam, angle + THREE.MathUtils.degToRad(35), 1),
+      onProgress: setP,
+    });
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/gif' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = ($('exportName').value.trim().replace(/[\\/:*?"<>|]+/g, '_') || 'ship') + '-360.gif';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (e) {
+    console.error(e);
+    alert('GIF export failed: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Export 360° GIF';
+    bar.hidden = true;
+  }
+});
+
+// handy for debugging
+window.__viewer = { loadText: (t, name = 'ship') => loadFile(new File([t], name + '.xml')), styled, scene, camera, get mesh() { return mesh; } };
