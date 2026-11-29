@@ -389,7 +389,7 @@ $('cardExport').addEventListener('click', () => {
 });
 
 // ---------- design preview links ----------
-// ?ship=/designs/Warden.xml loads a plan served by this site (same-origin .xml paths only);
+// ?ship=/path/to/ship.xml loads a plan served by this site (same-origin .xml paths only);
 // add &views=1 for a four-angle contact sheet (front 3/4, rear 3/4, side, top) to check a design's shape.
 async function showViews() {
   for (let i = 0; i < 40 && !styled.gbuffer; i++) await new Promise((r) => setTimeout(r, 50));

@@ -3,4 +3,7 @@ dist/
 public/
 tools/probe/.work/
 .claude/*
-!.claude/skills/
+
+# ship-design work (local only: designs, engine probe, design skill)
+designs/
+tools/

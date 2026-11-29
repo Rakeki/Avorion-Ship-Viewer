@@ -49,7 +49,7 @@ assign('outerCorner', [103, 107, 154, 174, 188, 184, 514]);
 assign('twisted1',    [108]);
 assign('twisted2',    [109]);
 assign('flatCorner',  [112]);
-// Newer families, worked out from the engine's per-id volumes (tools/probe): armour, smart, glow and glass
+// Newer families, worked out from per-id volumes measured on a local game server: armour, smart, glow and glass
 // twisted/flat corners, and the patterned hull/armour families that repeat cube, edge, corner 1-3, flat,
 // twisted 1, twisted 2 (the order the game's block list names them).
 assign('twisted1',    [110, 118, 155, 175]);
