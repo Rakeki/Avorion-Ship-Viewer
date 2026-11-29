@@ -1,0 +1,377 @@
+// Comic-book info card (630 x 389): ship bursting out of a panel on the left, stats on the right.
+import * as THREE from 'three';
+import { shapeFor, trianglesFor } from './shapes.js';
+
+export const CARD_W = 630;
+export const CARD_H = 389;
+
+export const MATERIALS = [
+  { name: 'Iron', color: '#b08d72' },
+  { name: 'Titanium', color: '#e9eef2' },
+  { name: 'Naonite', color: '#57d65a' },
+  { name: 'Trinium', color: '#4aa8ff' },
+  { name: 'Xanion', color: '#ffd23f' },
+  { name: 'Ogonite', color: '#ff8a3d' },
+  { name: 'Avorion', color: '#ff4f6d' },
+];
+
+// ---------- stats from the plan ----------
+const shapeVolume = {};
+function unitVolume(shape) {
+  if (shapeVolume[shape] !== undefined) return shapeVolume[shape];
+  const t = trianglesFor(shape);
+  let v = 0;
+  for (let i = 0; i < t.length; i += 3) {
+    const [a, b, c] = [t[i], t[i + 1], t[i + 2]];
+    v += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+  }
+  return (shapeVolume[shape] = Math.abs(v) / 6);
+}
+
+const GROUPS = {
+  thrust: [3],                               // engines
+  agility: [7, 13, 14, 15],                  // thrusters, directional thrusters, gyros, dampeners
+  power: [51, 52, 60],                       // batteries, generators, solar
+  armour: [8, 104, 105, 106, 107, 53, 50],   // armour, integrity field, shields
+};
+// Share of total volume that earns a full 5/5 rating
+const FULL = { thrust: 0.12, agility: 0.12, power: 0.12, armour: 0.3 };
+
+export function computeStats(blocks) {
+  let total = 0;
+  const byMat = new Array(7).fill(0);
+  const byGroup = { thrust: 0, agility: 0, power: 0, armour: 0 };
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const b of blocks) {
+    const v = (b.ux - b.lx) * (b.uy - b.ly) * (b.uz - b.lz) * unitVolume(shapeFor(b.index));
+    total += v;
+    if (b.material >= 0 && b.material < 7) byMat[b.material] += v;
+    for (const [g, ids] of Object.entries(GROUPS)) if (ids.includes(b.index)) byGroup[g] += v;
+    min[0] = Math.min(min[0], b.lx); min[1] = Math.min(min[1], b.ly); min[2] = Math.min(min[2], b.lz);
+    max[0] = Math.max(max[0], b.ux); max[1] = Math.max(max[1], b.uy); max[2] = Math.max(max[2], b.uz);
+  }
+  const ratings = {};
+  for (const g of Object.keys(byGroup)) {
+    const f = total ? byGroup[g] / total : 0;
+    ratings[g] = f <= 0 ? 0 : Math.max(1, Math.min(5, Math.round((f / FULL[g]) * 5)));
+  }
+  return {
+    blocks: blocks.length,
+    volume: total,
+    size: { w: max[0] - min[0], h: max[1] - min[1], l: max[2] - min[2] },
+    materials: byMat.map((v, i) => ({ ...MATERIALS[i], index: i, volume: v })).filter((m) => m.volume > 0),
+    ratings,
+  };
+}
+
+// ---------- ship still (transparent, supersampled) ----------
+export function renderShipStill(styled, scene, placeCamera, size, ss = 2) {
+  const big = size * ss;
+  const rt = new THREE.WebGLRenderTarget(big, big, { type: THREE.UnsignedByteType });
+  const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+  placeCamera(cam);
+  styled.render(scene, cam, big, big, rt, ss);
+  const buf = new Uint8Array(big * big * 4);
+  styled.renderer.readRenderTargetPixels(rt, 0, 0, big, big, buf);
+  rt.dispose();
+  styled.renderer.setRenderTarget(null);
+  const c = document.createElement('canvas');
+  c.width = c.height = big;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(big, big);
+  const row = big * 4;
+  for (let y = 0; y < big; y++) img.data.set(buf.subarray((big - 1 - y) * row, (big - y) * row), y * row);
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// ---------- drawing ----------
+const INK = '#130d0d';
+// Deep-space palette
+const SPACE = '#0a1220';
+const PANEL = '#0f1a2b';
+const LINE = '#5fb6d9';
+const CYAN = '#6fd3ff';
+const TEXT = '#eef6ff';
+const MUTED = '#7f9bb0';
+const VIOLET = '#b07cff';
+// small deterministic RNG so the starfield is the same on every export
+function rng(seed) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
+const TITLE_FONT = 'Impact, "Arial Black", "Arial Narrow Bold", sans-serif';
+const BODY_FONT = '"Arial Black", "Segoe UI Black", Arial, sans-serif';
+
+function poly(ctx, pts) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+}
+
+function inkText(ctx, text, x, y, { size, fill = '#fff', stroke = INK, width = 0, font = TITLE_FONT, align = 'left', shadow = 3 }) {
+  ctx.font = `${size}px ${font}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round';
+  if (shadow) { ctx.fillStyle = INK; ctx.fillText(text, x + shadow, y + shadow); }
+  if (width) { ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.strokeText(text, x, y); }
+  ctx.fillStyle = fill;
+  ctx.fillText(text, x, y);
+}
+
+function fitSize(ctx, text, font, maxW, start, minSize = 12) {
+  let s = start;
+  for (; s > minSize; s--) { ctx.font = `${s}px ${font}`; if (ctx.measureText(text).width <= maxW) break; }
+  return s;
+}
+
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+
+// Bounding box of the ship's opaque pixels after rotating by `angle` about the image centre (source px).
+const boundsCache = new WeakMap();
+function shipBounds(img, angle) {
+  const hit = boundsCache.get(img);
+  if (hit && hit.angle === angle) return hit;
+  const n = img.width;
+  const data = img.getContext('2d').getImageData(0, 0, n, n).data;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const b = { angle, minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (let y = 0; y < n; y += 2) for (let x = 0; x < n; x += 2) {
+    if (data[(y * n + x) * 4 + 3] < 128) continue;
+    const px = x - n / 2, py = y - n / 2;
+    const rx = px * c - py * s, ry = px * s + py * c;
+    if (rx < b.minX) b.minX = rx; if (rx > b.maxX) b.maxX = rx;
+    if (ry < b.minY) b.minY = ry; if (ry > b.maxY) b.maxY = ry;
+  }
+  if (!Number.isFinite(b.minX)) Object.assign(b, { minX: -n / 2, maxX: n / 2, minY: -n / 2, maxY: n / 2 });
+  boundsCache.set(img, b);
+  return b;
+}
+
+export function drawCard(ctx, { ship, stats, name, subtitle, tagline, credits, resources, accent = '#2a9fd8', shipScale = 1 }) {
+  const W = CARD_W, H = CARD_H;
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+
+  // Deep space background: navy, faint halftone, stars
+  ctx.fillStyle = SPACE;
+  ctx.fillRect(0, 0, W, H);
+  const neb = ctx.createRadialGradient(W * 0.78, H * 0.2, 0, W * 0.78, H * 0.2, 300);
+  neb.addColorStop(0, 'rgba(90, 60, 160, 0.30)');
+  neb.addColorStop(1, 'rgba(90, 60, 160, 0)');
+  ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(111, 211, 255, 0.07)';
+  for (let y = 0; y < H; y += 6) for (let x = (y / 6) % 2 ? 3 : 0; x < W; x += 6) { ctx.beginPath(); ctx.arc(x, y, 0.9, 0, Math.PI * 2); ctx.fill(); }
+  const rand = rng(4242);
+  for (let i = 0; i < 140; i++) {
+    const x = rand() * W, y = rand() * H, m = rand();
+    ctx.fillStyle = m > 0.9 ? 'rgba(200,235,255,0.95)' : 'rgba(255,255,255,' + (0.25 + m * 0.5) + ')';
+    ctx.beginPath(); ctx.arc(x, y, m > 0.95 ? 1.4 : 0.7, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // ---------- left panel ----------
+  const box = [[16, 58], [318, 44], [324, 372], [22, 376]];
+  const bx = 20, by = 50, bw = 302, bh = 324; // rough bounds for effects
+  const cx = bx + bw * 0.5, cy = by + bh * 0.52;
+
+  ctx.save();
+  poly(ctx, box);
+  ctx.clip();
+  const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 260);
+  g.addColorStop(0, '#4a8fd6');
+  g.addColorStop(0.4, '#1b3a6b');
+  g.addColorStop(1, '#060b16');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // nebula in the accent colour
+  const nb = ctx.createRadialGradient(bx + bw * 0.2, by + bh * 0.8, 0, bx + bw * 0.2, by + bh * 0.8, 200);
+  nb.addColorStop(0, accent + '88');
+  nb.addColorStop(1, accent + '00');
+  ctx.fillStyle = nb; ctx.fillRect(0, 0, W, H);
+  // stars in the panel
+  const pr = rng(777);
+  for (let i = 0; i < 90; i++) {
+    const x = bx + pr() * bw, y = by + pr() * bh, m = pr();
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + m * 0.6) + ')';
+    ctx.beginPath(); ctx.arc(x, y, m > 0.93 ? 1.5 : 0.8, 0, Math.PI * 2); ctx.fill();
+  }
+  // speed burst
+  ctx.fillStyle = 'rgba(170, 220, 255, 0.10)';
+  for (let i = 0; i < 28; i++) {
+    const a0 = (i / 28) * Math.PI * 2, a1 = a0 + 0.07;
+    poly(ctx, [[cx, cy], [cx + Math.cos(a0) * 500, cy + Math.sin(a0) * 500], [cx + Math.cos(a1) * 500, cy + Math.sin(a1) * 500]]);
+    ctx.fill();
+  }
+  // halftone dots, bigger toward the edges
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  for (let y = by; y < by + bh + 10; y += 9) for (let x = bx + ((y / 9) % 2 ? 4.5 : 0); x < bx + bw + 10; x += 9) {
+    const d = Math.hypot(x - cx, y - cy) / 210;
+    const r = Math.max(0, d - 0.35) * 4.2;
+    if (r > 0.2) { ctx.beginPath(); ctx.arc(x, y, Math.min(r, 4), 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+
+  // Ship: tilted on a diagonal, centred in the panel from its measured outline and sized a little larger
+  // than the panel, so its raised right end breaks out over the top-right of the frame.
+  const tilt = -0.22;
+  let drawShip = () => {};
+  if (ship) {
+    const bb = shipBounds(ship, tilt);
+    const panelCx = 170, panelCy = 212;      // centre of the slanted panel
+    const fitW = bw * 1.12, fitH = bh * 0.9; // overflow sideways, stay clear of top/bottom edges
+    const k = Math.min(fitW / (bb.maxX - bb.minX), fitH / (bb.maxY - bb.minY)) * (shipScale || 1);
+    const D = ship.width * k;
+    const shipCx = panelCx - ((bb.minX + bb.maxX) / 2) * k;
+    const shipCy = panelCy - ((bb.minY + bb.maxY) / 2) * k;
+    drawShip = () => {
+      ctx.save();
+      ctx.translate(shipCx, shipCy);
+      ctx.rotate(tilt);
+      ctx.drawImage(ship, -D / 2, -D / 2, D, D);
+      ctx.restore();
+    };
+  }
+  if (ship) {
+    ctx.save(); poly(ctx, box); ctx.clip();
+    drawShip();
+    ctx.restore();
+  }
+  // ...then the panel frame...
+  poly(ctx, box);
+  ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.lineJoin = 'miter';
+  ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = CYAN;
+  ctx.stroke();
+  // ...then the part that bursts out over the top/right of the frame (bottom/left stay tucked behind it).
+  if (ship) {
+    ctx.save();
+    poly(ctx, [[bx + bw * 0.12, 0], [W, 0], [W, by + bh * 0.55], [bx + bw * 0.6, by + bh * 0.55], [bx + bw * 0.12, by + bh * 0.2]]);
+    ctx.clip();
+    drawShip();
+    ctx.restore();
+  }
+
+  // Caption box (tagline) at the bottom-left of the panel
+  if (tagline) {
+    ctx.font = `13px ${BODY_FONT}`;
+    const words = tagline.toUpperCase().split(/\s+/);
+    const lines = []; let cur = '';
+    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > 200 && cur) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur);
+    const shown = lines.slice(0, 3);
+    const tw = Math.max(...shown.map((l) => ctx.measureText(l).width)) + 18, th = shown.length * 16 + 10;
+    const tx = 30, ty = 364 - th;
+    ctx.fillStyle = INK; ctx.fillRect(tx + 3, ty + 3, tw, th);
+    ctx.fillStyle = PANEL; ctx.fillRect(tx, ty, tw, th);
+    ctx.lineWidth = 2; ctx.strokeStyle = CYAN; ctx.strokeRect(tx, ty, tw, th);
+    ctx.fillStyle = TEXT; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    shown.forEach((l, i) => ctx.fillText(l, tx + 9, ty + 6 + i * 16));
+  }
+
+  // ---------- right side ----------
+  const rx = 340, rw = W - rx - 16;
+
+  // Title banner
+  poly(ctx, [[rx - 6, 18], [W - 10, 12], [W - 14, 64], [rx - 2, 70]]);
+  ctx.fillStyle = INK; ctx.save(); ctx.translate(4, 4); ctx.fill(); ctx.restore();
+  poly(ctx, [[rx - 6, 18], [W - 10, 12], [W - 14, 64], [rx - 2, 70]]);
+  ctx.fillStyle = accent; ctx.fill();
+  ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+  const title = (name || 'UNNAMED').toUpperCase();
+  const ts = fitSize(ctx, title, TITLE_FONT, rw - 16, 38, 16);
+  ctx.save(); ctx.translate(rx + 6, 56); ctx.rotate(-0.025);
+  inkText(ctx, title, 0, 0, { size: ts, fill: '#fff', width: 6, shadow: 0 });
+  ctx.restore();
+  if (subtitle) {
+    ctx.font = `12px ${BODY_FONT}`;
+    const sw = ctx.measureText(subtitle.toUpperCase()).width + 16;
+    ctx.fillStyle = INK; ctx.fillRect(rx + 2, 74, sw, 19);
+    ctx.fillStyle = CYAN; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(subtitle.toUpperCase(), rx + 10, 84);
+  }
+
+  // Panel helper
+  const panel = (x, y, w, h, label) => {
+    ctx.fillStyle = INK; ctx.fillRect(x + 4, y + 4, w, h);
+    ctx.fillStyle = PANEL; ctx.fillRect(x, y, w, h);
+    ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeRect(x, y, w, h);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = LINE; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+    ctx.font = `12px ${BODY_FONT}`;
+    const lw = ctx.measureText(label).width + 14;
+    ctx.fillStyle = INK; ctx.fillRect(x - 1, y - 8, lw, 17);
+    ctx.fillStyle = CYAN; ctx.fillRect(x - 3, y - 10, lw, 17);
+    ctx.fillStyle = '#04121b'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + 4, y - 1);
+  };
+
+  // Production cost
+  const costY = 108;
+  const mats = stats ? stats.materials : [];
+  const resRows = mats.length ? mats : [];
+  // rows of material chips: 2 per row, 3 per row once a ship uses more than 4 materials
+  const resCols = resRows.length > 4 ? 3 : 2;
+  const resRowCount = Math.ceil(Math.max(resRows.length, 1) / resCols);
+  // first chip row centred at +42, 20px apart, chips 12px tall, then 10px padding above the inner border
+  const costH = 42 + (resRowCount - 1) * 20 + 6 + 10;
+  panel(rx, costY, rw, costH, 'PRODUCTION COST');
+  ctx.textBaseline = 'middle';
+  ctx.font = `20px ${TITLE_FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = TEXT;
+  const cr = credits ? `¢ ${fmt(credits)}` : '¢ —';
+  ctx.fillText(cr, rx + 10, costY + 20);
+  ctx.font = `10px ${BODY_FONT}`; ctx.fillStyle = MUTED; ctx.textAlign = 'right';
+  ctx.fillText('CREDITS', rx + rw - 10, costY + 20);
+  resRows.forEach((m, i) => {
+    const col = i % resCols, row = Math.floor(i / resCols);
+    const x = rx + 10 + col * ((rw - 8) / resCols), y = costY + 42 + row * 20;
+    ctx.fillStyle = m.color; ctx.fillRect(x, y - 6, 12, 12);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.strokeRect(x, y - 6, 12, 12);
+    const amt = resources?.[m.index];
+    ctx.font = `13px ${BODY_FONT}`; ctx.fillStyle = TEXT; ctx.textAlign = 'left';
+    ctx.fillText(amt ? fmt(amt) : '—', x + 17, y + 1);
+  });
+
+  // Key stats
+  const ksY = costY + costH + 22;
+  const ksH = H - 16 - ksY;
+  panel(rx, ksY, rw, ksH, 'KEY STATS');
+  if (stats) {
+    const s = stats.size;
+    const facts = [
+      ['LENGTH', `${s.l.toFixed(1)} m`],
+      ['SIZE', `${s.w.toFixed(0)}×${s.h.toFixed(0)}×${s.l.toFixed(0)}`],
+      ['VOLUME', `${fmt(stats.volume)} m³`],
+      ['BLOCKS', fmt(stats.blocks)],
+    ];
+    facts.forEach(([k, v], i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const x = rx + 10 + col * (rw / 2 - 2), y = ksY + 18 + row * 30;
+      ctx.font = `9px ${BODY_FONT}`; ctx.fillStyle = MUTED; ctx.textAlign = 'left';
+      ctx.fillText(k, x, y);
+      const vs = fitSize(ctx, v, TITLE_FONT, rw / 2 - 16, 17, 10);
+      ctx.font = `${vs}px ${TITLE_FONT}`; ctx.fillStyle = TEXT;
+      ctx.fillText(v, x, y + 14);
+    });
+    // Ratings
+    const bars = [['THRUST', 'thrust'], ['AGILITY', 'agility'], ['POWER', 'power'], ['ARMOUR', 'armour']];
+    const top = ksY + 82, rowH = Math.min(17, (ksY + ksH - 10 - top) / bars.length);
+    bars.forEach(([label, key], i) => {
+      const y = top + i * rowH;
+      ctx.font = `10px ${BODY_FONT}`; ctx.fillStyle = TEXT; ctx.textAlign = 'left';
+      ctx.fillText(label, rx + 10, y + 6);
+      const r = stats.ratings[key];
+      for (let k = 0; k < 5; k++) {
+        const px = rx + 84 + k * ((rw - 96) / 5);
+        const pw = (rw - 96) / 5 - 4;
+        ctx.fillStyle = k < r ? (k >= 3 ? VIOLET : '#49c6ff') : '#1e2d44';
+        poly(ctx, [[px + 3, y], [px + pw + 3, y], [px + pw, y + 12], [px, y + 12]]);
+        ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke();
+      }
+    });
+  }
+
+  // Outer border
+  ctx.lineWidth = 6; ctx.strokeStyle = INK;
+  ctx.strokeRect(3, 3, W - 6, H - 6);
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#2b4a5e';
+  ctx.strokeRect(7, 7, W - 14, H - 14);
+  ctx.restore();
+}

@@ -67,12 +67,30 @@
       <button id="exportGif" class="primary" disabled>Export 360° GIF</button>
       <div id="progress" class="progress" hidden><div></div></div>
     </section>
+
+    <section>
+      <h2>Info card <span class="tag">experimental</span></h2>
+      <label>Ship name <input type="text" id="cardName" value="" spellcheck="false" /></label>
+      <label>Class / subtitle <input type="text" id="cardSubtitle" value="" placeholder="e.g. Iron-class frigate" /></label>
+      <label>Tagline <input type="text" id="cardTagline" value="" placeholder="Optional caption on the ship panel" /></label>
+      <label>Credits <input type="text" inputmode="numeric" id="cardCredits" placeholder="—" /></label>
+      <div id="cardRes" class="res-grid"></div>
+      <p class="hint">Cost is calculated from the blocks using rates measured from the game (Avorion 2.5), and matches the game's own figures to within 0.02%. You can overwrite any number. Ratings come from the share of the ship's volume that is engines, thrusters, power or armour.</p>
+      <label>Ship angle <output id="cardAngleOut"></output>
+        <input type="range" id="cardAngle" min="0" max="359" step="1" value="35" /></label>
+      <label>Ship size <output id="cardZoomOut"></output>
+        <input type="range" id="cardZoom" min="0.6" max="1.3" step="0.05" value="1" /></label>
+      <label class="inline">Accent <input type="color" id="cardAccent" value="#2a9fd8" /></label>
+      <button id="cardPreview" disabled>Preview card</button>
+      <button id="cardExport" class="primary" disabled>Export card PNG</button>
+    </section>
   </aside>
 
   <main id="stage">
     <canvas id="view"></canvas>
     <div id="drop">Drop an Avorion .xml here</div>
     <div id="empty">Open a ship or station file to begin</div>
+    <div id="cardOverlay" hidden><canvas id="cardCanvas" width="630" height="389"></canvas></div>
   </main>
 
   <script type="module" src="/src/main.js"></script>

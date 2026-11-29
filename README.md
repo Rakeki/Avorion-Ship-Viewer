@@ -28,6 +28,17 @@ Then open http://localhost:5173. `npm run build` produces the static site in `di
 node designs/build-ironhornet.mjs
 ```
 
+## Info card
+
+The **Info card** panel exports a 630×389 PNG: the ship bursting out of a comic panel on the left, and
+production cost, size, volume, block count and thrust/agility/power/armour ratings on the right.
+
+Production cost is calculated in the browser by `src/costs.js`. The per-block rates were measured from the
+game engine (`BlockPlan:getMoneyValue()` / `getResourceValue()` on Avorion 2.5) and match the engine's totals
+to within 0.02% on the ships tested. Each block costs a rate per m³ of its box for its block type and
+material, rounded up per block; solar panels also charge for surface area. A game update that changes
+prices would need the rates re-measured.
+
 ## Notes
 
 - Block shapes and look/up orientations follow the open-source

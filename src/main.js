@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { parsePlan, buildGeometry } from './plan.js';
 import { StyledRenderer } from './renderer.js';
 import { exportTurntableGif } from './gif.js';
+import { CARD_W, CARD_H, computeStats, renderShipStill, drawCard } from './card.js';
+import { planCost } from './costs.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -72,6 +74,7 @@ async function loadFile(file) {
     frameCamera();
     $('empty').style.display = 'none';
     $('exportGif').disabled = false;
+    cardOnLoad();
   } catch (e) {
     console.error(e);
     setInfo('Could not load ' + file.name + ':\n' + e.message);
@@ -252,3 +255,107 @@ $('exportGif').addEventListener('click', async () => {
 
 // handy for debugging
 window.__viewer = { loadText: (t, name = 'ship') => loadFile(new File([t], name + '.xml')), styled, scene, camera, get mesh() { return mesh; } };
+
+// ---------- comic info card ----------
+let cardStats = null;
+const numberOf = (s) => { const n = parseFloat(String(s).replace(/[^\d.]/g, '')); return Number.isFinite(n) ? n : 0; };
+
+function cardOnLoad() {
+  cardStats = computeStats(blocks);
+  const cost = planCost(blocks);
+  const fmtN = (n) => Math.round(n).toLocaleString('en-US');
+  $('cardCredits').value = fmtN(cost.credits);
+  $('cardName').value = /^(design|plan)$/i.test(fileName) ? '' : fileName.replace(/[-_]+/g, ' ');
+  // one resource field per material the ship is built from
+  $('cardRes').innerHTML = cardStats.materials.map((m) =>
+    `<label><span class="chip" style="background:${m.color}"></span>${m.name}
+      <input type="text" inputmode="numeric" data-mat="${m.index}" value="${fmtN(cost.resources[m.index])}" /></label>`).join('');
+  $('cardRes').querySelectorAll('input').forEach((el) => el.addEventListener('input', scheduleCard));
+  $('cardPreview').disabled = false;
+  $('cardExport').disabled = false;
+  scheduleCard();
+}
+
+function cardData() {
+  const resources = {};
+  $('cardRes').querySelectorAll('input').forEach((el) => { resources[el.dataset.mat] = numberOf(el.value); });
+  return {
+    stats: cardStats,
+    name: $('cardName').value.trim(),
+    subtitle: $('cardSubtitle').value.trim(),
+    tagline: $('cardTagline').value.trim(),
+    credits: numberOf($('cardCredits').value),
+    resources,
+    accent: $('cardAccent').value,
+    shipScale: +$('cardZoom').value,
+  };
+}
+
+function cardCamera(cam) {
+  const sph = mesh.geometry.boundingSphere;
+  const tilt = THREE.MathUtils.degToRad(+$('gifTilt').value);
+  const angle = THREE.MathUtils.degToRad(+$('cardAngle').value);
+  const halfFov = THREE.MathUtils.degToRad(cam.fov / 2);
+  const dist = sph.radius / Math.sin(halfFov); // framing only; on-card size is fitted from the ship's outline
+  cam.position.set(
+    sph.center.x + dist * Math.cos(tilt) * Math.sin(angle),
+    sph.center.y + dist * Math.sin(tilt),
+    sph.center.z + dist * Math.cos(tilt) * Math.cos(angle),
+  );
+  cam.lookAt(sph.center);
+  cam.near = Math.max(dist - sph.radius * 1.5, dist / 200, 0.01);
+  cam.far = dist + sph.radius * 1.5;
+  cam.updateProjectionMatrix();
+}
+
+// Render the card at `scale` × 630×389 into the given canvas.
+function paintCard(target, scale) {
+  if (!mesh) return;
+  target.width = CARD_W * scale;
+  target.height = CARD_H * scale;
+  const ctx = target.getContext('2d');
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+  const ship = renderShipStill(styled, scene, cardCamera, Math.round(420 * scale), 2);
+  drawCard(ctx, { ...cardData(), ship });
+}
+
+let cardTimer = 0;
+function scheduleCard() {
+  if ($('cardOverlay').hidden || !mesh) return;
+  clearTimeout(cardTimer);
+  cardTimer = setTimeout(() => paintCard($('cardCanvas'), 2), 60);
+}
+
+$('cardAngleOut').textContent = $('cardAngle').value + '°';
+$('cardZoomOut').textContent = (+$('cardZoom').value).toFixed(2) + '×';
+['cardName', 'cardSubtitle', 'cardTagline', 'cardCredits', 'cardAngle', 'cardZoom', 'cardAccent'].forEach((id) =>
+  $(id).addEventListener('input', () => {
+    $('cardAngleOut').textContent = $('cardAngle').value + '°';
+    $('cardZoomOut').textContent = (+$('cardZoom').value).toFixed(2) + '×';
+    scheduleCard();
+  }));
+// style changes (ink, glow, tilt, …) also refresh the open preview
+document.querySelectorAll('#panel input, #panel select').forEach((el) => el.addEventListener('input', scheduleCard));
+
+$('cardPreview').addEventListener('click', () => {
+  const ov = $('cardOverlay');
+  ov.hidden = !ov.hidden;
+  $('cardPreview').textContent = ov.hidden ? 'Preview card' : 'Close preview';
+  scheduleCard();
+});
+$('cardOverlay').addEventListener('click', (e) => { if (e.target === $('cardOverlay')) $('cardPreview').click(); });
+
+$('cardExport').addEventListener('click', () => {
+  const out = document.createElement('canvas');
+  paintCard(out, 1); // exactly 630 × 389
+  out.toBlob((blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const base = ($('cardName').value.trim() || $('exportName').value.trim() || 'ship').replace(/[\/:*?"<>|]+/g, '_');
+    a.download = `${base}-card.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }, 'image/png');
+});
