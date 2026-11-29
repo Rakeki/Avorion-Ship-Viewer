@@ -150,20 +150,61 @@ function shipBounds(img, angle) {
   return b;
 }
 
-export function drawCard(ctx, { ship, stats, name, subtitle, tagline, credits, resources, accent = '#2a9fd8', shipScale = 1 }) {
+
+// Key-stat figures the card can show (pick up to 6, in order)
+export const FACTS = {
+  length: { label: 'LENGTH', value: (s) => `${s.size.l.toFixed(1)} m` },
+  size: { label: 'SIZE', value: (s) => `${s.size.w.toFixed(0)}×${s.size.h.toFixed(0)}×${s.size.l.toFixed(0)}` },
+  mass: { label: 'MASS', value: (s) => (s.engine.mass >= 1000 ? `${(s.engine.mass / 1000).toFixed(s.engine.mass >= 1e5 ? 0 : 1)} kt` : `${fmt(s.engine.mass)} t`) },
+  volume: { label: 'VOLUME', value: (s) => `${compact(s.volume)} m³` },
+  blocks: { label: 'BLOCKS', value: (s) => fmt(s.blocks) },
+  hull: { label: 'HULL', value: (s) => `${compact(s.engine.durability)} HP` },
+  shield: { label: 'SHIELD', value: (s) => (s.engine.shield > 0 ? compact(s.engine.shield) : '—') },
+  energy: { label: 'ENERGY', value: (s) => `${(s.engine.energyYield / 1e9).toFixed(s.engine.energyYield >= 1e10 ? 0 : 1)} GW` },
+  thrust: { label: 'THRUST', value: (s) => `${compact(s.engine.thrust / 1e6)} MN` },
+  cargo: { label: 'CARGO', value: (s) => (s.engine.cargoHold > 0 ? compact(s.engine.cargoHold) : '—') },
+  processing: { label: 'PROCESSING', value: (s) => compact(s.engine.processingPower) },
+  battery: { label: 'BATTERY', value: (s) => `${compact(s.engine.storableEnergy / 1e9)} GJ` },
+};
+export const DEFAULT_FACTS = ['length', 'mass', 'volume', 'hull', 'shield', 'energy'];
+
+// Cached horizontally mirrored copy of the ship image
+const flipCache = new WeakMap();
+function flipped(img) {
+  let c = flipCache.get(img);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d');
+  g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0);
+  flipCache.set(img, c);
+  return c;
+}
+
+export function drawCard(ctx, opts) {
+  const {
+    ship, stats, name, subtitle, tagline, credits, resources,
+    accent = '#2a9fd8', highlight = CYAN, cardBg = SPACE,
+    shipScale = 1, shipTilt = -0.22, offsetX = 0, offsetY = 0, flip = false, popOut = true,
+    backdrop = 'burst', halftone = true, slanted = false,
+    show = {}, facts = DEFAULT_FACTS,
+  } = opts;
+  const showCost = show.cost !== false, showStats = show.stats !== false, showRatings = show.ratings !== false, showTagline = show.tagline !== false;
   const W = CARD_W, H = CARD_H;
   ctx.save();
   ctx.clearRect(0, 0, W, H);
 
-  // Deep space background: navy, faint halftone, stars
-  ctx.fillStyle = SPACE;
+  // ---------- card background ----------
+  ctx.fillStyle = cardBg;
   ctx.fillRect(0, 0, W, H);
   const neb = ctx.createRadialGradient(W * 0.78, H * 0.2, 0, W * 0.78, H * 0.2, 300);
   neb.addColorStop(0, 'rgba(90, 60, 160, 0.30)');
   neb.addColorStop(1, 'rgba(90, 60, 160, 0)');
   ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(111, 211, 255, 0.07)';
-  for (let y = 0; y < H; y += 6) for (let x = (y / 6) % 2 ? 3 : 0; x < W; x += 6) { ctx.beginPath(); ctx.arc(x, y, 0.9, 0, Math.PI * 2); ctx.fill(); }
+  if (halftone) {
+    ctx.fillStyle = 'rgba(111, 211, 255, 0.07)';
+    for (let y = 0; y < H; y += 6) for (let x = (y / 6) % 2 ? 3 : 0; x < W; x += 6) { ctx.beginPath(); ctx.arc(x, y, 0.9, 0, Math.PI * 2); ctx.fill(); }
+  }
   const rand = rng(4242);
   for (let i = 0; i < 140; i++) {
     const x = rand() * W, y = rand() * H, m = rand();
@@ -172,89 +213,95 @@ export function drawCard(ctx, { ship, stats, name, subtitle, tagline, credits, r
   }
 
   // ---------- left panel ----------
-  const box = [[16, 58], [318, 44], [324, 372], [22, 376]];
-  const bx = 20, by = 50, bw = 302, bh = 324; // rough bounds for effects
-  const cx = bx + bw * 0.5, cy = by + bh * 0.52;
+  const box = slanted ? [[16, 58], [318, 44], [324, 372], [22, 376]] : [[18, 18], [322, 18], [322, 371], [18, 371]];
+  const bx = 18, by = slanted ? 50 : 18, bw = 304, bh = slanted ? 324 : 353;
+  const cx = bx + bw * 0.5, cy = by + bh * 0.5;
 
   ctx.save();
   poly(ctx, box);
   ctx.clip();
-  const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 260);
-  g.addColorStop(0, '#4a8fd6');
-  g.addColorStop(0.4, '#1b3a6b');
-  g.addColorStop(1, '#060b16');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  // nebula in the accent colour
-  const nb = ctx.createRadialGradient(bx + bw * 0.2, by + bh * 0.8, 0, bx + bw * 0.2, by + bh * 0.8, 200);
-  nb.addColorStop(0, accent + '88');
-  nb.addColorStop(1, accent + '00');
-  ctx.fillStyle = nb; ctx.fillRect(0, 0, W, H);
-  // stars in the panel
+  if (backdrop === 'plain') {
+    ctx.fillStyle = '#0c1626';
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 260);
+    g.addColorStop(0, '#4a8fd6');
+    g.addColorStop(0.4, '#1b3a6b');
+    g.addColorStop(1, '#060b16');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    const nb = ctx.createRadialGradient(bx + bw * 0.2, by + bh * 0.8, 0, bx + bw * 0.2, by + bh * 0.8, 200);
+    nb.addColorStop(0, accent + '88');
+    nb.addColorStop(1, accent + '00');
+    ctx.fillStyle = nb; ctx.fillRect(0, 0, W, H);
+  }
   const pr = rng(777);
   for (let i = 0; i < 90; i++) {
     const x = bx + pr() * bw, y = by + pr() * bh, m = pr();
     ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + m * 0.6) + ')';
     ctx.beginPath(); ctx.arc(x, y, m > 0.93 ? 1.5 : 0.8, 0, Math.PI * 2); ctx.fill();
   }
-  // speed burst
-  ctx.fillStyle = 'rgba(170, 220, 255, 0.10)';
-  for (let i = 0; i < 28; i++) {
-    const a0 = (i / 28) * Math.PI * 2, a1 = a0 + 0.07;
-    poly(ctx, [[cx, cy], [cx + Math.cos(a0) * 500, cy + Math.sin(a0) * 500], [cx + Math.cos(a1) * 500, cy + Math.sin(a1) * 500]]);
-    ctx.fill();
+  if (backdrop === 'burst') {
+    ctx.fillStyle = 'rgba(170, 220, 255, 0.10)';
+    for (let i = 0; i < 28; i++) {
+      const a0 = (i / 28) * Math.PI * 2, a1 = a0 + 0.07;
+      poly(ctx, [[cx, cy], [cx + Math.cos(a0) * 500, cy + Math.sin(a0) * 500], [cx + Math.cos(a1) * 500, cy + Math.sin(a1) * 500]]);
+      ctx.fill();
+    }
   }
-  // halftone dots, bigger toward the edges
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  for (let y = by; y < by + bh + 10; y += 9) for (let x = bx + ((y / 9) % 2 ? 4.5 : 0); x < bx + bw + 10; x += 9) {
-    const d = Math.hypot(x - cx, y - cy) / 210;
-    const r = Math.max(0, d - 0.35) * 4.2;
-    if (r > 0.2) { ctx.beginPath(); ctx.arc(x, y, Math.min(r, 4), 0, Math.PI * 2); ctx.fill(); }
+  if (halftone) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    for (let y = by; y < by + bh + 10; y += 9) for (let x = bx + ((y / 9) % 2 ? 4.5 : 0); x < bx + bw + 10; x += 9) {
+      const d = Math.hypot(x - cx, y - cy) / 210;
+      const r = Math.max(0, d - 0.35) * 4.2;
+      if (r > 0.2) { ctx.beginPath(); ctx.arc(x, y, Math.min(r, 4), 0, Math.PI * 2); ctx.fill(); }
+    }
   }
   ctx.restore();
 
-  // Ship: tilted on a diagonal, centred in the panel from its measured outline and sized a little larger
-  // than the panel, so its raised right end breaks out over the top-right of the frame.
-  const tilt = -0.22;
+  // ---------- ship ----------
+  // Placed from its measured outline. Breaking out: a little bigger than the panel and drawn over the frame,
+  // kept inside the card so the nose is never cut off. Inside: fits within the panel and is clipped to it.
   let drawShip = () => {};
   if (ship) {
-    const bb = shipBounds(ship, tilt);
-    const panelCx = 170, panelCy = 212;      // centre of the slanted panel
-    const fitW = bw * 1.12, fitH = bh * 0.9; // overflow sideways, stay clear of top/bottom edges
+    const src = flip ? flipped(ship) : ship;
+    const bb = shipBounds(src, shipTilt);
+    const fitW = bw * (popOut ? 1.06 : 0.9), fitH = bh * (popOut ? 0.9 : 0.84);
     const k = Math.min(fitW / (bb.maxX - bb.minX), fitH / (bb.maxY - bb.minY)) * (shipScale || 1);
-    const D = ship.width * k;
-    const shipCx = panelCx - ((bb.minX + bb.maxX) / 2) * k;
-    const shipCy = panelCy - ((bb.minY + bb.maxY) / 2) * k;
+    const D = src.width * k;
+    let sx = cx + offsetX - ((bb.minX + bb.maxX) / 2) * k;
+    let sy = cy + offsetY - ((bb.minY + bb.maxY) / 2) * k;
+    if (popOut) {
+      // keep the whole ship on the card and clear of the stats column
+      const L = 10, R = 334, T = 10, B = H - 10;
+      if ((bb.maxX - bb.minX) * k <= R - L) sx = Math.min(Math.max(sx, L - bb.minX * k), R - bb.maxX * k);
+      if ((bb.maxY - bb.minY) * k <= B - T) sy = Math.min(Math.max(sy, T - bb.minY * k), B - bb.maxY * k);
+    }
     drawShip = () => {
       ctx.save();
-      ctx.translate(shipCx, shipCy);
-      ctx.rotate(tilt);
-      ctx.drawImage(ship, -D / 2, -D / 2, D, D);
+      ctx.translate(sx, sy);
+      ctx.rotate(shipTilt);
+      ctx.drawImage(src, -D / 2, -D / 2, D, D);
       ctx.restore();
     };
   }
-  if (ship) {
-    ctx.save(); poly(ctx, box); ctx.clip();
+  const drawFrame = () => {
+    poly(ctx, box);
+    ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.lineJoin = 'miter';
+    ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = highlight;
+    ctx.stroke();
+  };
+  if (popOut) {
+    drawFrame();
     drawShip();
-    ctx.restore();
-  }
-  // ...then the panel frame...
-  poly(ctx, box);
-  ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.lineJoin = 'miter';
-  ctx.stroke();
-  ctx.lineWidth = 1.5; ctx.strokeStyle = CYAN;
-  ctx.stroke();
-  // ...then the part that bursts out over the top/right of the frame (bottom/left stay tucked behind it).
-  if (ship) {
-    ctx.save();
-    poly(ctx, [[bx + bw * 0.12, 0], [W, 0], [W, by + bh * 0.55], [bx + bw * 0.6, by + bh * 0.55], [bx + bw * 0.12, by + bh * 0.2]]);
-    ctx.clip();
-    drawShip();
-    ctx.restore();
+  } else {
+    ctx.save(); poly(ctx, box); ctx.clip(); drawShip(); ctx.restore();
+    drawFrame();
   }
 
   // Caption box (tagline) at the bottom-left of the panel
-  if (tagline) {
+  if (tagline && showTagline) {
     ctx.font = `13px ${BODY_FONT}`;
     const words = tagline.toUpperCase().split(/\s+/);
     const lines = []; let cur = '';
@@ -262,10 +309,10 @@ export function drawCard(ctx, { ship, stats, name, subtitle, tagline, credits, r
     if (cur) lines.push(cur);
     const shown = lines.slice(0, 3);
     const tw = Math.max(...shown.map((l) => ctx.measureText(l).width)) + 18, th = shown.length * 16 + 10;
-    const tx = 30, ty = 364 - th;
+    const tx = 30, ty = 360 - th;
     ctx.fillStyle = INK; ctx.fillRect(tx + 3, ty + 3, tw, th);
     ctx.fillStyle = PANEL; ctx.fillRect(tx, ty, tw, th);
-    ctx.lineWidth = 2; ctx.strokeStyle = CYAN; ctx.strokeRect(tx, ty, tw, th);
+    ctx.lineWidth = 2; ctx.strokeStyle = highlight; ctx.strokeRect(tx, ty, tw, th);
     ctx.fillStyle = TEXT; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     shown.forEach((l, i) => ctx.fillText(l, tx + 9, ty + 6 + i * 16));
   }
@@ -274,21 +321,22 @@ export function drawCard(ctx, { ship, stats, name, subtitle, tagline, credits, r
   const rx = 340, rw = W - rx - 16;
 
   // Title banner
-  poly(ctx, [[rx - 6, 18], [W - 10, 12], [W - 14, 64], [rx - 2, 70]]);
+  const banner = slanted ? [[rx - 6, 18], [W - 10, 12], [W - 14, 64], [rx - 2, 70]] : [[rx - 2, 18], [W - 16, 18], [W - 16, 66], [rx - 2, 66]];
+  poly(ctx, banner);
   ctx.fillStyle = INK; ctx.save(); ctx.translate(4, 4); ctx.fill(); ctx.restore();
-  poly(ctx, [[rx - 6, 18], [W - 10, 12], [W - 14, 64], [rx - 2, 70]]);
+  poly(ctx, banner);
   ctx.fillStyle = accent; ctx.fill();
   ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
   const title = (name || 'UNNAMED').toUpperCase();
-  const ts = fitSize(ctx, title, TITLE_FONT, rw - 16, 38, 16);
-  ctx.save(); ctx.translate(rx + 6, 56); ctx.rotate(-0.025);
+  const ts = fitSize(ctx, title, TITLE_FONT, rw - 20, 38, 16);
+  ctx.save(); ctx.translate(rx + 8, slanted ? 56 : 42 + ts * 0.36); if (slanted) ctx.rotate(-0.025);
   inkText(ctx, title, 0, 0, { size: ts, fill: '#fff', width: 6, shadow: 0 });
   ctx.restore();
   if (subtitle) {
     ctx.font = `12px ${BODY_FONT}`;
     const sw = ctx.measureText(subtitle.toUpperCase()).width + 16;
     ctx.fillStyle = INK; ctx.fillRect(rx + 2, 74, sw, 19);
-    ctx.fillStyle = CYAN; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = highlight; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillText(subtitle.toUpperCase(), rx + 10, 84);
   }
 
@@ -297,86 +345,85 @@ export function drawCard(ctx, { ship, stats, name, subtitle, tagline, credits, r
     ctx.fillStyle = INK; ctx.fillRect(x + 4, y + 4, w, h);
     ctx.fillStyle = PANEL; ctx.fillRect(x, y, w, h);
     ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeRect(x, y, w, h);
-    ctx.lineWidth = 1.5; ctx.strokeStyle = LINE; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = highlight; ctx.globalAlpha = 0.8;
+    ctx.strokeRect(x + 2, y + 2, w - 4, h - 4); ctx.globalAlpha = 1;
     ctx.font = `12px ${BODY_FONT}`;
     const lw = ctx.measureText(label).width + 14;
     ctx.fillStyle = INK; ctx.fillRect(x - 1, y - 8, lw, 17);
-    ctx.fillStyle = CYAN; ctx.fillRect(x - 3, y - 10, lw, 17);
+    ctx.fillStyle = highlight; ctx.fillRect(x - 3, y - 10, lw, 17);
     ctx.fillStyle = '#04121b'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillText(label, x + 4, y - 1);
   };
 
-  // Production cost
-  const costY = 108;
-  const mats = stats ? stats.materials : [];
-  const resRows = mats.length ? mats : [];
-  // rows of material chips: 2 per row, 3 per row once a ship uses more than 4 materials
-  const resCols = resRows.length > 4 ? 3 : 2;
-  const resRowCount = Math.ceil(Math.max(resRows.length, 1) / resCols);
-  // first chip row centred at +42, 20px apart, chips 12px tall, then 10px padding above the inner border
-  const costH = 42 + (resRowCount - 1) * 20 + 6 + 10;
-  panel(rx, costY, rw, costH, 'PRODUCTION COST');
-  ctx.textBaseline = 'middle';
-  ctx.font = `20px ${TITLE_FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = TEXT;
-  const cr = credits ? `¢ ${fmt(credits)}` : '¢ —';
-  ctx.fillText(cr, rx + 10, costY + 20);
-  ctx.font = `10px ${BODY_FONT}`; ctx.fillStyle = MUTED; ctx.textAlign = 'right';
-  ctx.fillText('CREDITS', rx + rw - 10, costY + 20);
-  resRows.forEach((m, i) => {
-    const col = i % resCols, row = Math.floor(i / resCols);
-    const x = rx + 10 + col * ((rw - 8) / resCols), y = costY + 42 + row * 20;
-    ctx.fillStyle = m.color; ctx.fillRect(x, y - 6, 12, 12);
-    ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.strokeRect(x, y - 6, 12, 12);
-    const amt = resources?.[m.index];
-    ctx.font = `13px ${BODY_FONT}`; ctx.fillStyle = TEXT; ctx.textAlign = 'left';
-    ctx.fillText(amt ? fmt(amt) : '—', x + 17, y + 1);
-  });
+  let y = 112;
 
-  // Key stats
-  const ksY = costY + costH + 22;
-  const ksH = H - 16 - ksY;
-  panel(rx, ksY, rw, ksH, 'KEY STATS');
-  if (stats) {
-    const e = stats.engine;
-    const facts = [
-      ['LENGTH', `${stats.size.l.toFixed(1)} m`],
-      ['MASS', e.mass >= 1000 ? `${(e.mass / 1000).toFixed(e.mass >= 1e5 ? 0 : 1)} kt` : `${fmt(e.mass)} t`],
-      ['VOLUME', `${compact(stats.volume)} m³`],
-      ['HULL', `${compact(e.durability)} HP`],
-      ['SHIELD', e.shield > 0 ? `${compact(e.shield)}` : '—'],
-      ['ENERGY', `${(e.energyYield / 1e9).toFixed(e.energyYield >= 1e10 ? 0 : 1)} GW`],
-    ];
+  // Production cost
+  if (showCost) {
+    const resRows = stats ? stats.materials : [];
+    // rows of material chips: 2 per row, 3 per row once a ship uses more than 4 materials
+    const resCols = resRows.length > 4 ? 3 : 2;
+    const resRowCount = Math.ceil(Math.max(resRows.length, 1) / resCols);
+    const costH = 42 + (resRowCount - 1) * 20 + 6 + 10;
+    panel(rx, y, rw, costH, 'PRODUCTION COST');
+    ctx.textBaseline = 'middle';
+    ctx.font = `20px ${TITLE_FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = TEXT;
+    ctx.fillText(credits ? `¢ ${fmt(credits)}` : '¢ —', rx + 10, y + 20);
+    ctx.font = `10px ${BODY_FONT}`; ctx.fillStyle = MUTED; ctx.textAlign = 'right';
+    ctx.fillText('CREDITS', rx + rw - 10, y + 20);
+    resRows.forEach((m, i) => {
+      const col = i % resCols, row = Math.floor(i / resCols);
+      const x = rx + 10 + col * ((rw - 8) / resCols), yy = y + 42 + row * 20;
+      ctx.fillStyle = m.color; ctx.fillRect(x, yy - 6, 12, 12);
+      ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.strokeRect(x, yy - 6, 12, 12);
+      const amt = resources?.[m.index];
+      ctx.font = `13px ${BODY_FONT}`; ctx.fillStyle = TEXT; ctx.textAlign = 'left';
+      ctx.fillText(amt ? fmt(amt) : '—', x + 17, yy + 1);
+    });
+    y += costH + 22;
+  }
+
+  // Key stats (figures and/or rating bars)
+  const factKeys = showStats ? facts.filter((k) => FACTS[k]).slice(0, 6) : [];
+  if (stats && (factKeys.length || showRatings)) {
+    const ksH = H - 16 - y;
+    panel(rx, y, rw, ksH, 'KEY STATS');
     const colW = (rw - 16) / 3;
-    facts.forEach(([k, v], i) => {
+    factKeys.forEach((key, i) => {
       const col = i % 3, row = Math.floor(i / 3);
-      const x = rx + 10 + col * colW, y = ksY + 16 + row * 30;
+      const x = rx + 10 + col * colW, fy = y + 17 + row * 33;
+      ctx.textBaseline = 'alphabetic';
       ctx.font = `9px ${BODY_FONT}`; ctx.fillStyle = MUTED; ctx.textAlign = 'left';
-      ctx.fillText(k, x, y);
+      ctx.fillText(FACTS[key].label, x, fy);
+      const v = FACTS[key].value(stats);
       const vs = fitSize(ctx, v, TITLE_FONT, colW - 6, 16, 9);
       ctx.font = `${vs}px ${TITLE_FONT}`; ctx.fillStyle = TEXT;
-      ctx.fillText(v, x, y + 13);
+      ctx.fillText(v, x, fy + 17);
     });
-    // Ratings from real stats, with the value they're based on
-    const top = ksY + 76, rowH = Math.min(18, (ksY + ksH - 8 - top) / RATINGS.length);
-    const barX = rx + 70, valW = 70, barsW = rw - 70 - valW - 10;
-    RATINGS.forEach((def, i) => {
-      const y = top + i * rowH;
-      const bh = Math.min(11, rowH - 4);
-      ctx.textBaseline = 'middle';
-      ctx.font = `10px ${BODY_FONT}`; ctx.fillStyle = TEXT; ctx.textAlign = 'left';
-      ctx.fillText(def.label, rx + 10, y + bh / 2);
-      const r = stats.ratings[def.key];
-      for (let k = 0; k < 5; k++) {
-        const pw = barsW / 5 - 3, px = barX + k * (barsW / 5);
-        ctx.fillStyle = k < r ? (k >= 3 ? VIOLET : '#49c6ff') : '#1e2d44';
-        poly(ctx, [[px + 2, y], [px + pw + 2, y], [px + pw, y + bh], [px, y + bh]]);
-        ctx.fill();
-        ctx.lineWidth = 1.2; ctx.strokeStyle = INK; ctx.stroke();
-      }
-      const v = stats.derived[def.key];
-      ctx.font = `9px ${BODY_FONT}`; ctx.fillStyle = MUTED; ctx.textAlign = 'right';
-      ctx.fillText(v > 0 ? `${v.toFixed(def.digits)} ${def.unit}` : '—', rx + rw - 8, y + bh / 2);
-    });
+    if (showRatings) {
+      const factRows = Math.ceil(factKeys.length / 3);
+      const top = y + (factRows ? 14 + factRows * 33 : 16);
+      const rowH = Math.min(22, (y + ksH - 8 - top) / RATINGS.length);
+      const barX = rx + 70, valW = 70, barsW = rw - 70 - valW - 10;
+      RATINGS.forEach((def, i) => {
+        const ry = top + i * rowH;
+        const bh = Math.min(11, rowH - 4);
+        ctx.textBaseline = 'middle';
+        ctx.font = `10px ${BODY_FONT}`; ctx.fillStyle = TEXT; ctx.textAlign = 'left';
+        ctx.fillText(def.label, rx + 10, ry + bh / 2);
+        const r = stats.ratings[def.key];
+        for (let k = 0; k < 5; k++) {
+          const pw = barsW / 5 - 3, px = barX + k * (barsW / 5);
+          ctx.fillStyle = k < r ? (k >= 3 ? VIOLET : highlight) : '#1e2d44';
+          if (slanted) poly(ctx, [[px + 2, ry], [px + pw + 2, ry], [px + pw, ry + bh], [px, ry + bh]]);
+          else poly(ctx, [[px, ry], [px + pw, ry], [px + pw, ry + bh], [px, ry + bh]]);
+          ctx.fill();
+          ctx.lineWidth = 1.2; ctx.strokeStyle = INK; ctx.stroke();
+        }
+        const v = stats.derived[def.key];
+        ctx.font = `9px ${BODY_FONT}`; ctx.fillStyle = MUTED; ctx.textAlign = 'right';
+        ctx.fillText(v > 0 ? `${v.toFixed(def.digits)} ${def.unit}` : '—', rx + rw - 8, ry + bh / 2);
+      });
+    }
   }
 
   // Outer border

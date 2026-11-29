@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { parsePlan, buildGeometry } from './plan.js';
 import { StyledRenderer } from './renderer.js';
 import { exportTurntableGif } from './gif.js';
-import { CARD_W, CARD_H, computeStats, renderShipStill, drawCard } from './card.js';
+import { CARD_W, CARD_H, FACTS, DEFAULT_FACTS, computeStats, renderShipStill, drawCard } from './card.js';
 import { planCost } from './costs.js';
 
 const $ = (id) => document.getElementById(id);
@@ -260,6 +260,16 @@ window.__viewer = { loadText: (t, name = 'ship') => loadFile(new File([t], name 
 let cardStats = null;
 const numberOf = (s) => { const n = parseFloat(String(s).replace(/[^\d.]/g, '')); return Number.isFinite(n) ? n : 0; };
 
+// Which key-stat figures to show: one checkbox per figure, defaults ticked
+$('cardFacts').innerHTML = Object.entries(FACTS).map(([key, f]) =>
+  `<label class="check"><input type="checkbox" data-fact="${key}" ${DEFAULT_FACTS.includes(key) ? 'checked' : ''} /> ${f.label[0] + f.label.slice(1).toLowerCase()}</label>`).join('');
+$('cardFacts').addEventListener('change', (e) => {
+  // keep at most 6 ticked: untick the one just ticked if over the limit
+  const ticked = [...$('cardFacts').querySelectorAll('input:checked')];
+  if (ticked.length > 6 && e.target.checked) e.target.checked = false;
+  scheduleCard();
+});
+
 function cardOnLoad() {
   cardStats = computeStats(blocks);
   const cost = planCost(blocks);
@@ -287,13 +297,30 @@ function cardData() {
     credits: numberOf($('cardCredits').value),
     resources,
     accent: $('cardAccent').value,
+    highlight: $('cardHighlight').value,
+    cardBg: $('cardBg').value,
     shipScale: +$('cardZoom').value,
+    shipTilt: THREE.MathUtils.degToRad(+$('cardDiag').value),
+    offsetX: +$('cardOffX').value,
+    offsetY: +$('cardOffY').value,
+    flip: $('cardFlip').checked,
+    popOut: $('cardPopOut').checked,
+    backdrop: $('cardBackdrop').value,
+    halftone: $('cardHalftone').checked,
+    slanted: $('cardSlanted').checked,
+    show: {
+      cost: $('cardShowCost').checked,
+      stats: $('cardShowStats').checked,
+      ratings: $('cardShowRatings').checked,
+      tagline: $('cardShowTagline').checked,
+    },
+    facts: [...$('cardFacts').querySelectorAll('input:checked')].map((el) => el.dataset.fact),
   };
 }
 
 function cardCamera(cam) {
   const sph = mesh.geometry.boundingSphere;
-  const tilt = THREE.MathUtils.degToRad(+$('gifTilt').value);
+  const tilt = THREE.MathUtils.degToRad(+$('cardTilt').value);
   const angle = THREE.MathUtils.degToRad(+$('cardAngle').value);
   const halfFov = THREE.MathUtils.degToRad(cam.fov / 2);
   const dist = sph.radius / Math.sin(halfFov); // framing only; on-card size is fitted from the ship's outline
@@ -327,16 +354,17 @@ function scheduleCard() {
   cardTimer = setTimeout(() => paintCard($('cardCanvas'), 2), 60);
 }
 
-$('cardAngleOut').textContent = $('cardAngle').value + '°';
-$('cardZoomOut').textContent = (+$('cardZoom').value).toFixed(2) + '×';
-['cardName', 'cardSubtitle', 'cardTagline', 'cardCredits', 'cardAngle', 'cardZoom', 'cardAccent'].forEach((id) =>
-  $(id).addEventListener('input', () => {
-    $('cardAngleOut').textContent = $('cardAngle').value + '°';
-    $('cardZoomOut').textContent = (+$('cardZoom').value).toFixed(2) + '×';
-    scheduleCard();
-  }));
-// style changes (ink, glow, tilt, …) also refresh the open preview
-document.querySelectorAll('#panel input, #panel select').forEach((el) => el.addEventListener('input', scheduleCard));
+const cardOutputs = {
+  cardAngle: (v) => v + '°', cardTilt: (v) => v + '°', cardZoom: (v) => (+v).toFixed(2) + '×',
+  cardDiag: (v) => v + '°', cardOffX: (v) => (v > 0 ? '+' : '') + v, cardOffY: (v) => (v > 0 ? '+' : '') + v,
+};
+function updateCardOutputs() { for (const [id, f] of Object.entries(cardOutputs)) $(id + 'Out').textContent = f($(id).value); }
+updateCardOutputs();
+// any change in the panel (card options, ink, glow, …) refreshes the open preview
+document.querySelectorAll('#panel input, #panel select').forEach((el) => {
+  el.addEventListener('input', () => { updateCardOutputs(); scheduleCard(); });
+  el.addEventListener('change', scheduleCard);
+});
 
 $('cardPreview').addEventListener('click', () => {
   const ov = $('cardOverlay');

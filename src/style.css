@@ -113,3 +113,10 @@ h2 .tag { float: right; font-size: 9px; letter-spacing: 1px; color: var(--warn);
 #cardOverlay[hidden] { display: none; }
 #cardCanvas { width: min(94%, 945px); height: auto; aspect-ratio: 630 / 389; image-rendering: auto;
   box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgba(0, 0, 0, 0.6); }
+details.group { border-top: 1px solid var(--line); margin: 0 -12px; padding: 8px 12px 2px; }
+details.group summary { cursor: pointer; font: 600 11px var(--font); letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; list-style: none; }
+details.group summary::before { content: "▸ "; }
+details.group[open] summary::before { content: "▾ "; }
+details.group summary::-webkit-details-marker { display: none; }
+.fact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.fact-grid label { margin-bottom: 6px; }

@@ -70,17 +70,59 @@
 
     <section>
       <h2>Info card <span class="tag">experimental</span></h2>
-      <label>Ship name <input type="text" id="cardName" value="" spellcheck="false" /></label>
-      <label>Class / subtitle <input type="text" id="cardSubtitle" value="" placeholder="e.g. Iron-class frigate" /></label>
-      <label>Tagline <input type="text" id="cardTagline" value="" placeholder="Optional caption on the ship panel" /></label>
-      <label>Credits <input type="text" inputmode="numeric" id="cardCredits" placeholder="—" /></label>
-      <div id="cardRes" class="res-grid"></div>
-      <p class="hint">Cost is calculated from the blocks using rates measured from the game (Avorion 2.5), and matches the game's own figures to within 0.02%. You can overwrite any number. Stats (mass, hull, shield, energy, thrust, turning, braking) are computed the same way and match the game engine. Each rating bar doubles the value before it.</p>
-      <label>Ship angle <output id="cardAngleOut"></output>
-        <input type="range" id="cardAngle" min="0" max="359" step="1" value="35" /></label>
-      <label>Ship size <output id="cardZoomOut"></output>
-        <input type="range" id="cardZoom" min="0.6" max="1.3" step="0.05" value="1" /></label>
-      <label class="inline">Accent <input type="color" id="cardAccent" value="#2a9fd8" /></label>
+      <details class="group" open>
+        <summary>Text &amp; cost</summary>
+        <label>Ship name <input type="text" id="cardName" value="" spellcheck="false" /></label>
+        <label>Class / subtitle <input type="text" id="cardSubtitle" value="" placeholder="e.g. Iron-class frigate" /></label>
+        <label>Tagline <input type="text" id="cardTagline" value="" placeholder="Optional caption on the ship panel" /></label>
+        <label>Credits <input type="text" inputmode="numeric" id="cardCredits" placeholder="—" /></label>
+        <div id="cardRes" class="res-grid"></div>
+        <p class="hint">Cost is calculated from the blocks using rates measured from the game (Avorion 2.5), and matches the game's own figures to within 0.02%. You can overwrite any number. Stats (mass, hull, shield, energy, thrust, turning, braking) are computed the same way and match the game engine. Each rating bar doubles the value before it.</p>
+      </details>
+      <details class="group">
+        <summary>Ship</summary>
+        <label>Camera angle <output id="cardAngleOut"></output>
+          <input type="range" id="cardAngle" min="0" max="359" step="1" value="35" /></label>
+        <label>Camera tilt <output id="cardTiltOut"></output>
+          <input type="range" id="cardTilt" min="-30" max="70" step="1" value="22" /></label>
+        <label>Ship size <output id="cardZoomOut"></output>
+          <input type="range" id="cardZoom" min="0.5" max="1.4" step="0.05" value="1" /></label>
+        <label>Diagonal <output id="cardDiagOut"></output>
+          <input type="range" id="cardDiag" min="-30" max="30" step="1" value="-13" /></label>
+        <div class="row">
+          <label>Move ← → <output id="cardOffXOut"></output>
+            <input type="range" id="cardOffX" min="-80" max="80" step="1" value="0" /></label>
+          <label>Move ↑ ↓ <output id="cardOffYOut"></output>
+            <input type="range" id="cardOffY" min="-80" max="80" step="1" value="0" /></label>
+        </div>
+        <label class="check"><input type="checkbox" id="cardFlip" /> Flip direction</label>
+        <label class="check"><input type="checkbox" id="cardPopOut" checked /> Break out of the frame</label>
+      </details>
+      <details class="group">
+        <summary>Look</summary>
+        <label class="inline">Panel backdrop
+          <select id="cardBackdrop">
+            <option value="burst" selected>Starburst</option>
+            <option value="nebula">Nebula</option>
+            <option value="plain">Plain</option>
+          </select></label>
+        <div class="row">
+          <label class="inline">Accent <input type="color" id="cardAccent" value="#2a9fd8" /></label>
+          <label class="inline">Highlight <input type="color" id="cardHighlight" value="#6fd3ff" /></label>
+          <label class="inline">Background <input type="color" id="cardBg" value="#0a1220" /></label>
+        </div>
+        <label class="check"><input type="checkbox" id="cardHalftone" checked /> Halftone dots</label>
+        <label class="check"><input type="checkbox" id="cardSlanted" /> Slanted panels</label>
+      </details>
+      <details class="group">
+        <summary>Sections</summary>
+        <label class="check"><input type="checkbox" id="cardShowCost" checked /> Production cost</label>
+        <label class="check"><input type="checkbox" id="cardShowStats" checked /> Key stat figures</label>
+        <label class="check"><input type="checkbox" id="cardShowRatings" checked /> Rating bars</label>
+        <label class="check"><input type="checkbox" id="cardShowTagline" checked /> Tagline</label>
+        <p class="hint">Figures shown (up to 6, in this order):</p>
+        <div id="cardFacts" class="fact-grid"></div>
+      </details>
       <button id="cardPreview" disabled>Preview card</button>
       <button id="cardExport" class="primary" disabled>Export card PNG</button>
     </section>

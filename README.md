@@ -34,6 +34,12 @@ The **Info card** panel exports a 630×389 PNG: the ship bursting out of a comic
 production cost, key stats (length, mass, volume, hull, shield, energy) and speed/turning/braking/power/armour
 ratings on the right.
 
+Options are grouped in the panel: **Ship** (camera angle and tilt, size, diagonal, position, flip, break out of
+the frame or stay inside it), **Look** (starburst/nebula/plain backdrop, accent/highlight/background colours,
+halftone, optional slanted panels) and **Sections** (show or hide cost, figures, ratings and tagline, and pick
+up to 6 figures from length, size, mass, volume, blocks, hull, shield, energy, thrust, cargo, processing and
+battery).
+
 Production cost is calculated in the browser by `src/costs.js`. The per-block rates were measured from the
 game engine (`BlockPlan:getMoneyValue()` / `getResourceValue()` on Avorion 2.5) and match the engine's totals
 to within 0.02% on the ships tested. Each block costs a rate per m³ of its box for its block type and
