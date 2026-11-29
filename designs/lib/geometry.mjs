@@ -88,3 +88,19 @@ export function overlaps(blocks) {
   }
   return null;
 }
+
+// Lowest material the game lets you build each block in. From 120 player/workshop builds and the game's own plans
+// (never trust a plan that only appears in our own designs: iron generators load fine in a file but are never
+// built, which left a ship with no power). Blocks not listed work in iron.
+export const MIN_MATERIAL = { [B.shield]: NAONITE, [B.hyperspace]: NAONITE, [B.integrity]: TITANIUM, [B.battery]: TITANIUM,
+  [B.generator]: TITANIUM, [B.glass]: TITANIUM, 152: NAONITE, 153: NAONITE, 154: NAONITE };
+
+// Armour exists only in iron, titanium, trinium and ogonite: no naonite, xanion or avorion armour (Avorion wiki,
+// and none of 120 player builds has any). Ids: armour 8 and its shapes 104-107.
+const ARMOR_IDS = [8, 104, 105, 106, 107];
+export const NOT_IN_MATERIAL = Object.fromEntries(ARMOR_IDS.map((id) => [id, [NAONITE, XANION, AVORION]]));
+
+// Blocks the game can't build in their material (empty = buildable)
+export function unbuildable(blocks) {
+  return blocks.filter((b) => b.material < (MIN_MATERIAL[b.index] ?? 0) || (NOT_IN_MATERIAL[b.index] || []).includes(b.material));
+}

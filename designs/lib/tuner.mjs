@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { planCost } from '../../src/costs.js';
 import { shipStats, derivedStats } from '../../src/shipstats.js';
-import { withOrientation, toXml, overlaps } from './geometry.mjs';
+import { withOrientation, toXml, overlaps, unbuildable } from './geometry.mjs';
 
 const volOf = (b) => (b.ux - b.lx) * (b.uy - b.ly) * (b.uz - b.lz) * (b.cut ? 0.5 : 1);
 
@@ -70,7 +70,8 @@ export function tune({ build, bounds, budget, rules: userRules = {}, switches = 
     const raw = build(p);
     if (!raw || !raw.length) return null;
     const m = measure(raw);
-    if (!withinBudget(m.cost, budget, rules.margin) || overlaps(m.blocks)) return null;
+    // only blocks the game can actually build in their material (see MIN_MATERIAL / NOT_IN_MATERIAL)
+    if (unbuildable(m.blocks).length || !withinBudget(m.cost, budget, rules.margin) || overlaps(m.blocks)) return null;
     return { m, score: score(m, rules) };
   };
 

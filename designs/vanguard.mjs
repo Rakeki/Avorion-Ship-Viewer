@@ -35,7 +35,7 @@ export function buildVanguard(p) {
   let z = zRear;
   const section = (len, index, mat, color) => { add(index, mat, color, -hw, hw, -hh, hh, z, z + len); z += len; };
   section(p.engL * s, B.engine, TITANIUM, C.dark);
-  section(p.genL * s, B.generator, IRON, C.hull);
+  section(p.genL * s, B.generator, TITANIUM, C.hull); // generators need titanium or better in game
   section(p.quartL * s, B.quarters, IRON, C.hull);
   section(p.cargoL * s, B.cargo, IRON, C.hull);
   section(p.dampL * s, B.dampener, IRON, C.hull);

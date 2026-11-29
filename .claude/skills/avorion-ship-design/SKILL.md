@@ -25,6 +25,8 @@ folder. Everything below was measured from the Avorion 2.5 engine; don't re-deri
 5. **Verify in the engine:** `node tools/probe/probe.mjs <Name>=designs/<Name>.xml` (~5 s; local-only server,
    own ports and galaxy under `tools/probe/.work`, never the user's saves). Check: cost under every budget line,
    spare power >= 3.5 GW in flight, quarters - crew need >= 30. Report the engine's numbers, not the model's.
+   The probe can't tell whether a block/material pair is *buildable*; `unbuildable()` in geometry.mjs (used by the
+   tuner) can. Run it on any hand-built design too.
 6. **Install.** Copy to `%APPDATA%\Avorion\ships\<Name>.xml`. If the file exists, first check it is still the
    copy you put there (compare with your last version or `git show HEAD:designs/<Name>.xml`); if the user saved
    over it in game, ask before overwriting.
@@ -35,10 +37,17 @@ folder. Everything below was measured from the Avorion 2.5 engine; don't re-deri
 
 **Axes:** +Z forward, +Y up, X sideways. Blocks are boxes `lx..ux`; wedges use `cut` (see geometry.mjs).
 
-**Materials:** 0 Iron, 1 Titanium, 2 Naonite, 3 Trinium, 4 Xanion, 5 Ogonite, 6 Avorion. Lowest material each block
-appears in (from 77 player builds): shield generator and hyperspace core need **Naonite**; integrity field,
-battery need **Titanium**; hull, armour, engine, thruster, directional thruster, gyro, inertia dampener,
-generator, quarters, cargo, solar, framework, turret base all work in **Iron**. No Naonite = no shields.
+**Materials:** 0 Iron, 1 Titanium, 2 Naonite, 3 Trinium, 4 Xanion, 5 Ogonite, 6 Avorion. What the game will build
+(from ~120 player/workshop builds and the game's plans; enforced by `MIN_MATERIAL` / `NOT_IN_MATERIAL` in
+`designs/lib/geometry.mjs`, and the tuner rejects anything else):
+- **Generators need Titanium+.** Shield generator and hyperspace core need **Naonite+**; integrity field, battery and
+  glass need **Titanium+**.
+- **Armour (8, 104-107) exists only in Iron, Titanium, Trinium and Ogonite**: no Naonite, Xanion or Avorion armour.
+- Hull, engine, thruster, directional thruster, gyro, inertia dampener, quarters, cargo, solar, framework and turret
+  base all work in **Iron**. No Naonite = no shields.
+- A plan file *loads* with impossible block/material pairs, and the probe happily measures them, but the game
+  never *builds* them. That's how iron generators produced a ship with only the free 500 MW. When checking which
+  materials a block allows, **never count our own designs as evidence** (an earlier scan did, and was wrong).
 
 **Cost** (`src/costs.js`, within 0.02% of the engine): per block, `ceil(rate x box volume)` credits and the same for
 resources of the block's own material; sloped shapes are already folded into the id's rate; solar panels also pay
@@ -57,8 +66,14 @@ mass, so thrusters belong far from the centre (ends of the hull, nacelles). They
 - **In flight engines and thrusters draw ~68.8 / ~68.3 MW per m3** (`FLIGHT_DRAW` in shipstats.js, from the in-game
   Energy screen; not visible on a spawned ship). This dominates: each m3 of engine needs ~0.83 m3 of generator
   (75-94 MW/m3, ~600 credits/m3). Always size power for flight (`energyInFlight`), not rest.
-- Every ship gets a free 0.5 GW and 20 GJ battery. Generators need **engineers**: a ship with no crew only makes
-  the free 0.5 GW, so systems run at 0% (user sees "can't turn"). Tell the user to hire crew.
+- Every ship gets a free 0.5 GW and 20 GJ battery. **"Produced energy 500 MW" in game means no working generators.**
+  Check in this order: (1) are the generators in a material the game builds (Titanium+)? If not, the game skipped
+  them when the design was applied; (2) is the ship damaged (generator blocks destroyed)? (3) crew: generators need
+  engineers ("Engineers keep the ship running and allow it to have better working engines, energy generators and
+  other complex systems"); the user's Crew tab shows required vs assigned. Ask for the Crew tab before blaming crew;
+  the probe's spawned ships come crewed and with every block, so they always produce.
+- The in-game per-system "Req. energy" for engines/thrusters changes with activity (the same design showed engines
+  at 1.06 GW in one screenshot and 207 MW in another), so `FLIGHT_DRAW` is a busy-flight figure, i.e. conservative.
 - Keep >= 3.5 GW spare in flight for turrets (the tuner's default).
 
 **Crew:** base capacity 4 + 0.525 per m3 of crew quarters. The hull's own need (engineers + mechanics) is small
@@ -80,7 +95,8 @@ Options: `minShieldOfHull` (e.g. 0.2 when shields are available), `minIntegrityF
 - No floating or decorative-only bits (a tail fin above the spine was called "random"); everything attached.
 - Nothing bolted on that reads as a box: thrusters go inside the hull or inside the shape of a pod, not as bricks.
 - Pointed prows read best from above (arrowhead from mirrored `'+x+z'` edge halves), not a ramp.
-- Pods/nacelles: octagonal (`symOct`), not thin rails (keep width >= ~2.2 m) and not giant boxes.
+- Pods/nacelles: octagonal (`symOct`), not thin rails and not giant boxes. Keep the *actual* width >= ~2 m: pod params
+  are multiplied by the scale `s` (~0.75 under 100k credits), so set the bound on param x s, not the param alone.
 - Each ship its own palette (Vanguard: steel/gunmetal/orange/cyan; Warden: bone/slate/teal/amber).
 - If a silhouette is fundamentally bad, redesign it rather than tuning harder.
 

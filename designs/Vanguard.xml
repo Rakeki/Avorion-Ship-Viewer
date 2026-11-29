@@ -4,31 +4,31 @@
 		<block lx="-3" ly="-1.5" lz="-10.5" ux="3" uy="1.5" uz="-9.075" index="3" material="1" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="1">
-		<block lx="-3" ly="-1.5" lz="-9.075" ux="3" uy="1.5" uz="-2.137" index="52" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="-3" ly="-1.5" lz="-9.075" ux="3" uy="1.5" uz="-2.55" index="52" material="1" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="2">
-		<block lx="-3" ly="-1.5" lz="-2.137" ux="3" uy="1.5" uz="1.425" index="6" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="-3" ly="-1.5" lz="-2.55" ux="3" uy="1.5" uz="1.013" index="6" material="0" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="3">
-		<block lx="-3" ly="-1.5" lz="1.425" ux="3" uy="1.5" uz="2.925" index="5" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="-3" ly="-1.5" lz="1.013" ux="3" uy="1.5" uz="2.513" index="5" material="0" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="4">
-		<block lx="-3" ly="-1.5" lz="2.925" ux="3" uy="1.5" uz="3.788" index="15" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="-3" ly="-1.5" lz="2.513" ux="3" uy="1.5" uz="3.338" index="15" material="0" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="5">
-		<block lx="-3" ly="-1.5" lz="3.788" ux="3" uy="1.5" uz="4.438" index="50" material="2" look="1" up="3" color="ff4a525c"/>
+		<block lx="-3" ly="-1.5" lz="3.338" ux="3" uy="1.5" uz="3.988" index="50" material="2" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="6">
-		<block lx="-3" ly="-1.5" lz="4.438" ux="3" uy="1.5" uz="4.5" index="1" material="1" look="1" up="3" color="ff4a525c"/>
+		<block lx="-3" ly="-1.5" lz="3.988" ux="3" uy="1.5" uz="4.5" index="1" material="1" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="7">
-		<block lx="-1.763" ly="-1.5" lz="4.5" ux="1.763" uy="1.5" uz="7.5" index="1" material="1" look="1" up="3" color="ff4a525c"/>
+		<block lx="-2.7" ly="-1.5" lz="4.5" ux="2.7" uy="1.5" uz="7.5" index="1" material="1" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="8">
-		<block lx="1.763" ly="-1.5" lz="4.5" ux="3" uy="1.5" uz="7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="2.7" ly="-1.5" lz="4.5" ux="3" uy="1.5" uz="7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="9">
-		<block lx="-3" ly="-1.5" lz="4.5" ux="-1.763" uy="1.5" uz="7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="-3" ly="-1.5" lz="4.5" ux="-2.7" uy="1.5" uz="7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="10">
 		<block lx="-3" ly="1.5" lz="-9" ux="3" uy="1.7" uz="7.5" index="8" material="1" look="1" up="3" color="ffb9c1c9"/>
@@ -121,190 +121,190 @@
 		<block lx="-3.65" ly="-0.337" lz="-3.75" ux="-3.2" uy="0.338" uz="1.5" index="100" material="0" look="1" up="5" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="40">
-		<block lx="4.133" ly="-0.862" lz="-11.662" ux="4.892" uy="0.862" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
+		<block lx="4.27" ly="-1.106" lz="-11.55" ux="5.243" uy="1.106" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="41">
-		<block lx="3.65" ly="-0.379" lz="-11.662" ux="4.133" uy="0.38" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
+		<block lx="3.65" ly="-0.487" lz="-11.55" ux="4.27" uy="0.487" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="42">
-		<block lx="4.892" ly="-0.379" lz="-11.662" ux="5.375" uy="0.38" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
+		<block lx="5.243" ly="-0.487" lz="-11.55" ux="5.863" uy="0.487" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="43">
-		<block lx="3.65" ly="0.38" lz="-11.662" ux="4.133" uy="0.862" uz="-9.75" index="100" material="1" look="1" up="3" color="ff23272d"/>
+		<block lx="3.65" ly="0.487" lz="-11.55" ux="4.27" uy="1.106" uz="-9.75" index="100" material="1" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="44">
-		<block lx="4.892" ly="0.38" lz="-11.662" ux="5.375" uy="0.862" uz="-9.75" index="100" material="1" look="0" up="3" color="ff23272d"/>
+		<block lx="5.243" ly="0.487" lz="-11.55" ux="5.863" uy="1.106" uz="-9.75" index="100" material="1" look="0" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="45">
-		<block lx="3.65" ly="-0.862" lz="-11.662" ux="4.133" uy="-0.379" uz="-9.75" index="100" material="1" look="1" up="2" color="ff23272d"/>
+		<block lx="3.65" ly="-1.106" lz="-11.55" ux="4.27" uy="-0.487" uz="-9.75" index="100" material="1" look="1" up="2" color="ff23272d"/>
 	</item>
 	<item parent="0" index="46">
-		<block lx="4.892" ly="-0.862" lz="-11.662" ux="5.375" uy="-0.379" uz="-9.75" index="100" material="1" look="0" up="2" color="ff23272d"/>
+		<block lx="5.243" ly="-1.106" lz="-11.55" ux="5.863" uy="-0.487" uz="-9.75" index="100" material="1" look="0" up="2" color="ff23272d"/>
 	</item>
 	<item parent="0" index="47">
-		<block lx="-4.892" ly="-0.862" lz="-11.662" ux="-4.133" uy="0.862" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
+		<block lx="-5.243" ly="-1.106" lz="-11.55" ux="-4.27" uy="1.106" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="48">
-		<block lx="-5.375" ly="-0.379" lz="-11.662" ux="-4.892" uy="0.38" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
+		<block lx="-5.863" ly="-0.487" lz="-11.55" ux="-5.243" uy="0.487" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="49">
-		<block lx="-4.133" ly="-0.379" lz="-11.662" ux="-3.65" uy="0.38" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
+		<block lx="-4.27" ly="-0.487" lz="-11.55" ux="-3.65" uy="0.487" uz="-9.75" index="3" material="1" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="50">
-		<block lx="-5.375" ly="0.38" lz="-11.662" ux="-4.892" uy="0.862" uz="-9.75" index="100" material="1" look="1" up="3" color="ff23272d"/>
+		<block lx="-5.863" ly="0.487" lz="-11.55" ux="-5.243" uy="1.106" uz="-9.75" index="100" material="1" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="51">
-		<block lx="-4.133" ly="0.38" lz="-11.662" ux="-3.65" uy="0.862" uz="-9.75" index="100" material="1" look="0" up="3" color="ff23272d"/>
+		<block lx="-4.27" ly="0.487" lz="-11.55" ux="-3.65" uy="1.106" uz="-9.75" index="100" material="1" look="0" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="52">
-		<block lx="-5.375" ly="-0.862" lz="-11.662" ux="-4.892" uy="-0.379" uz="-9.75" index="100" material="1" look="1" up="2" color="ff23272d"/>
+		<block lx="-5.863" ly="-1.106" lz="-11.55" ux="-5.243" uy="-0.487" uz="-9.75" index="100" material="1" look="1" up="2" color="ff23272d"/>
 	</item>
 	<item parent="0" index="53">
-		<block lx="-4.133" ly="-0.862" lz="-11.662" ux="-3.65" uy="-0.379" uz="-9.75" index="100" material="1" look="0" up="2" color="ff23272d"/>
+		<block lx="-4.27" ly="-1.106" lz="-11.55" ux="-3.65" uy="-0.487" uz="-9.75" index="100" material="1" look="0" up="2" color="ff23272d"/>
 	</item>
 	<item parent="0" index="54">
-		<block lx="3.838" ly="-0.675" lz="-11.782" ux="5.188" uy="0.675" uz="-11.662" index="150" material="0" look="1" up="3" color="ff33d6ff"/>
+		<block lx="3.838" ly="-0.919" lz="-11.67" ux="5.675" uy="0.919" uz="-11.55" index="150" material="0" look="1" up="3" color="ff33d6ff"/>
 	</item>
 	<item parent="0" index="55">
-		<block lx="-5.187" ly="-0.675" lz="-11.782" ux="-3.838" uy="0.675" uz="-11.662" index="150" material="0" look="1" up="3" color="ff33d6ff"/>
+		<block lx="-5.675" ly="-0.919" lz="-11.67" ux="-3.838" uy="0.919" uz="-11.55" index="150" material="0" look="1" up="3" color="ff33d6ff"/>
 	</item>
 	<item parent="0" index="56">
-		<block lx="4.133" ly="-0.862" lz="-9.75" ux="4.892" uy="0.862" uz="-8.287" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="4.27" ly="-1.106" lz="-9.75" ux="5.243" uy="1.106" uz="-7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="57">
-		<block lx="3.65" ly="-0.379" lz="-9.75" ux="4.133" uy="0.38" uz="-8.287" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="3.65" ly="-0.487" lz="-9.75" ux="4.27" uy="0.487" uz="-7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="58">
-		<block lx="4.892" ly="-0.379" lz="-9.75" ux="5.375" uy="0.38" uz="-8.287" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="5.243" ly="-0.487" lz="-9.75" ux="5.863" uy="0.487" uz="-7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="59">
-		<block lx="3.65" ly="0.38" lz="-9.75" ux="4.133" uy="0.862" uz="-8.287" index="100" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="3.65" ly="0.487" lz="-9.75" ux="4.27" uy="1.106" uz="-7.5" index="100" material="0" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="60">
-		<block lx="4.892" ly="0.38" lz="-9.75" ux="5.375" uy="0.862" uz="-8.287" index="100" material="0" look="0" up="3" color="ff4a525c"/>
+		<block lx="5.243" ly="0.487" lz="-9.75" ux="5.863" uy="1.106" uz="-7.5" index="100" material="0" look="0" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="61">
-		<block lx="3.65" ly="-0.862" lz="-9.75" ux="4.133" uy="-0.379" uz="-8.287" index="100" material="0" look="1" up="2" color="ff4a525c"/>
+		<block lx="3.65" ly="-1.106" lz="-9.75" ux="4.27" uy="-0.487" uz="-7.5" index="100" material="0" look="1" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="62">
-		<block lx="4.892" ly="-0.862" lz="-9.75" ux="5.375" uy="-0.379" uz="-8.287" index="100" material="0" look="0" up="2" color="ff4a525c"/>
+		<block lx="5.243" ly="-1.106" lz="-9.75" ux="5.863" uy="-0.487" uz="-7.5" index="100" material="0" look="0" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="63">
-		<block lx="-4.892" ly="-0.862" lz="-9.75" ux="-4.133" uy="0.862" uz="-8.287" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="-5.243" ly="-1.106" lz="-9.75" ux="-4.27" uy="1.106" uz="-7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="64">
-		<block lx="-5.375" ly="-0.379" lz="-9.75" ux="-4.892" uy="0.38" uz="-8.287" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="-5.863" ly="-0.487" lz="-9.75" ux="-5.243" uy="0.487" uz="-7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="65">
-		<block lx="-4.133" ly="-0.379" lz="-9.75" ux="-3.65" uy="0.38" uz="-8.287" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="-4.27" ly="-0.487" lz="-9.75" ux="-3.65" uy="0.487" uz="-7.5" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="66">
-		<block lx="-5.375" ly="0.38" lz="-9.75" ux="-4.892" uy="0.862" uz="-8.287" index="100" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="-5.863" ly="0.487" lz="-9.75" ux="-5.243" uy="1.106" uz="-7.5" index="100" material="0" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="67">
-		<block lx="-4.133" ly="0.38" lz="-9.75" ux="-3.65" uy="0.862" uz="-8.287" index="100" material="0" look="0" up="3" color="ff4a525c"/>
+		<block lx="-4.27" ly="0.487" lz="-9.75" ux="-3.65" uy="1.106" uz="-7.5" index="100" material="0" look="0" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="68">
-		<block lx="-5.375" ly="-0.862" lz="-9.75" ux="-4.892" uy="-0.379" uz="-8.287" index="100" material="0" look="1" up="2" color="ff4a525c"/>
+		<block lx="-5.863" ly="-1.106" lz="-9.75" ux="-5.243" uy="-0.487" uz="-7.5" index="100" material="0" look="1" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="69">
-		<block lx="-4.133" ly="-0.862" lz="-9.75" ux="-3.65" uy="-0.379" uz="-8.287" index="100" material="0" look="0" up="2" color="ff4a525c"/>
+		<block lx="-4.27" ly="-1.106" lz="-9.75" ux="-3.65" uy="-0.487" uz="-7.5" index="100" material="0" look="0" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="70">
-		<block lx="4.133" ly="-0.862" lz="-8.287" ux="4.892" uy="0.862" uz="-0.712" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
+		<block lx="4.27" ly="-1.106" lz="-7.5" ux="5.243" uy="1.106" uz="-1.5" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
 	</item>
 	<item parent="0" index="71">
-		<block lx="3.65" ly="-0.379" lz="-8.287" ux="4.133" uy="0.38" uz="-0.712" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
+		<block lx="3.65" ly="-0.487" lz="-7.5" ux="4.27" uy="0.487" uz="-1.5" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
 	</item>
 	<item parent="0" index="72">
-		<block lx="4.892" ly="-0.379" lz="-8.287" ux="5.375" uy="0.38" uz="-0.712" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
+		<block lx="5.243" ly="-0.487" lz="-7.5" ux="5.863" uy="0.487" uz="-1.5" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
 	</item>
 	<item parent="0" index="73">
-		<block lx="3.65" ly="0.38" lz="-8.287" ux="4.133" uy="0.862" uz="-0.712" index="100" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="3.65" ly="0.487" lz="-7.5" ux="4.27" uy="1.106" uz="-1.5" index="100" material="0" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="74">
-		<block lx="4.892" ly="0.38" lz="-8.287" ux="5.375" uy="0.862" uz="-0.712" index="100" material="0" look="0" up="3" color="ff4a525c"/>
+		<block lx="5.243" ly="0.487" lz="-7.5" ux="5.863" uy="1.106" uz="-1.5" index="100" material="0" look="0" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="75">
-		<block lx="3.65" ly="-0.862" lz="-8.287" ux="4.133" uy="-0.379" uz="-0.712" index="100" material="0" look="1" up="2" color="ff4a525c"/>
+		<block lx="3.65" ly="-1.106" lz="-7.5" ux="4.27" uy="-0.487" uz="-1.5" index="100" material="0" look="1" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="76">
-		<block lx="4.892" ly="-0.862" lz="-8.287" ux="5.375" uy="-0.379" uz="-0.712" index="100" material="0" look="0" up="2" color="ff4a525c"/>
+		<block lx="5.243" ly="-1.106" lz="-7.5" ux="5.863" uy="-0.487" uz="-1.5" index="100" material="0" look="0" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="77">
-		<block lx="-4.892" ly="-0.862" lz="-8.287" ux="-4.133" uy="0.862" uz="-0.712" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
+		<block lx="-5.243" ly="-1.106" lz="-7.5" ux="-4.27" uy="1.106" uz="-1.5" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
 	</item>
 	<item parent="0" index="78">
-		<block lx="-5.375" ly="-0.379" lz="-8.287" ux="-4.892" uy="0.38" uz="-0.712" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
+		<block lx="-5.863" ly="-0.487" lz="-7.5" ux="-5.243" uy="0.487" uz="-1.5" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
 	</item>
 	<item parent="0" index="79">
-		<block lx="-4.133" ly="-0.379" lz="-8.287" ux="-3.65" uy="0.38" uz="-0.712" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
+		<block lx="-4.27" ly="-0.487" lz="-7.5" ux="-3.65" uy="0.487" uz="-1.5" index="1" material="0" look="1" up="3" color="ffb9c1c9"/>
 	</item>
 	<item parent="0" index="80">
-		<block lx="-5.375" ly="0.38" lz="-8.287" ux="-4.892" uy="0.862" uz="-0.712" index="100" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="-5.863" ly="0.487" lz="-7.5" ux="-5.243" uy="1.106" uz="-1.5" index="100" material="0" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="81">
-		<block lx="-4.133" ly="0.38" lz="-8.287" ux="-3.65" uy="0.862" uz="-0.712" index="100" material="0" look="0" up="3" color="ff4a525c"/>
+		<block lx="-4.27" ly="0.487" lz="-7.5" ux="-3.65" uy="1.106" uz="-1.5" index="100" material="0" look="0" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="82">
-		<block lx="-5.375" ly="-0.862" lz="-8.287" ux="-4.892" uy="-0.379" uz="-0.712" index="100" material="0" look="1" up="2" color="ff4a525c"/>
+		<block lx="-5.863" ly="-1.106" lz="-7.5" ux="-5.243" uy="-0.487" uz="-1.5" index="100" material="0" look="1" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="83">
-		<block lx="-4.133" ly="-0.862" lz="-8.287" ux="-3.65" uy="-0.379" uz="-0.712" index="100" material="0" look="0" up="2" color="ff4a525c"/>
+		<block lx="-4.27" ly="-1.106" lz="-7.5" ux="-3.65" uy="-0.487" uz="-1.5" index="100" material="0" look="0" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="84">
-		<block lx="4.133" ly="-0.862" lz="-0.712" ux="4.892" uy="0.862" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="4.27" ly="-1.106" lz="-1.5" ux="5.243" uy="1.106" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="85">
-		<block lx="3.65" ly="-0.379" lz="-0.712" ux="4.133" uy="0.38" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="3.65" ly="-0.487" lz="-1.5" ux="4.27" uy="0.487" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="86">
-		<block lx="4.892" ly="-0.379" lz="-0.712" ux="5.375" uy="0.38" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="5.243" ly="-0.487" lz="-1.5" ux="5.863" uy="0.487" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="87">
-		<block lx="3.65" ly="0.38" lz="-0.712" ux="4.133" uy="0.862" uz="0.75" index="100" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="3.65" ly="0.487" lz="-1.5" ux="4.27" uy="1.106" uz="0.75" index="100" material="0" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="88">
-		<block lx="4.892" ly="0.38" lz="-0.712" ux="5.375" uy="0.862" uz="0.75" index="100" material="0" look="0" up="3" color="ff4a525c"/>
+		<block lx="5.243" ly="0.487" lz="-1.5" ux="5.863" uy="1.106" uz="0.75" index="100" material="0" look="0" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="89">
-		<block lx="3.65" ly="-0.862" lz="-0.712" ux="4.133" uy="-0.379" uz="0.75" index="100" material="0" look="1" up="2" color="ff4a525c"/>
+		<block lx="3.65" ly="-1.106" lz="-1.5" ux="4.27" uy="-0.487" uz="0.75" index="100" material="0" look="1" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="90">
-		<block lx="4.892" ly="-0.862" lz="-0.712" ux="5.375" uy="-0.379" uz="0.75" index="100" material="0" look="0" up="2" color="ff4a525c"/>
+		<block lx="5.243" ly="-1.106" lz="-1.5" ux="5.863" uy="-0.487" uz="0.75" index="100" material="0" look="0" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="91">
-		<block lx="-4.892" ly="-0.862" lz="-0.712" ux="-4.133" uy="0.862" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="-5.243" ly="-1.106" lz="-1.5" ux="-4.27" uy="1.106" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="92">
-		<block lx="-5.375" ly="-0.379" lz="-0.712" ux="-4.892" uy="0.38" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="-5.863" ly="-0.487" lz="-1.5" ux="-5.243" uy="0.487" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="93">
-		<block lx="-4.133" ly="-0.379" lz="-0.712" ux="-3.65" uy="0.38" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
+		<block lx="-4.27" ly="-0.487" lz="-1.5" ux="-3.65" uy="0.487" uz="0.75" index="7" material="0" look="1" up="3" color="ff23272d"/>
 	</item>
 	<item parent="0" index="94">
-		<block lx="-5.375" ly="0.38" lz="-0.712" ux="-4.892" uy="0.862" uz="0.75" index="100" material="0" look="1" up="3" color="ff4a525c"/>
+		<block lx="-5.863" ly="0.487" lz="-1.5" ux="-5.243" uy="1.106" uz="0.75" index="100" material="0" look="1" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="95">
-		<block lx="-4.133" ly="0.38" lz="-0.712" ux="-3.65" uy="0.862" uz="0.75" index="100" material="0" look="0" up="3" color="ff4a525c"/>
+		<block lx="-4.27" ly="0.487" lz="-1.5" ux="-3.65" uy="1.106" uz="0.75" index="100" material="0" look="0" up="3" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="96">
-		<block lx="-5.375" ly="-0.862" lz="-0.712" ux="-4.892" uy="-0.379" uz="0.75" index="100" material="0" look="1" up="2" color="ff4a525c"/>
+		<block lx="-5.863" ly="-1.106" lz="-1.5" ux="-5.243" uy="-0.487" uz="0.75" index="100" material="0" look="1" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="97">
-		<block lx="-4.133" ly="-0.862" lz="-0.712" ux="-3.65" uy="-0.379" uz="0.75" index="100" material="0" look="0" up="2" color="ff4a525c"/>
+		<block lx="-4.27" ly="-1.106" lz="-1.5" ux="-3.65" uy="-0.487" uz="0.75" index="100" material="0" look="0" up="2" color="ff4a525c"/>
 	</item>
 	<item parent="0" index="98">
-		<block lx="4.133" ly="-0.379" lz="0.75" ux="5.375" uy="0.379" uz="2.625" index="100" material="0" look="0" up="5" color="ffe0761f"/>
+		<block lx="4.27" ly="-0.487" lz="0.75" ux="5.863" uy="0.487" uz="2.625" index="100" material="0" look="0" up="5" color="ffe0761f"/>
 	</item>
 	<item parent="0" index="99">
-		<block lx="-5.375" ly="-0.379" lz="0.75" ux="-4.133" uy="0.379" uz="2.625" index="100" material="0" look="1" up="5" color="ffe0761f"/>
+		<block lx="-5.863" ly="-0.487" lz="0.75" ux="-4.27" uy="0.487" uz="2.625" index="100" material="0" look="1" up="5" color="ffe0761f"/>
 	</item>
 	<item parent="0" index="100">
-		<block lx="5.375" ly="-0.09" lz="-7.787" ux="5.435" uy="0.09" uz="-1.212" index="150" material="0" look="1" up="3" color="ff33d6ff"/>
+		<block lx="5.863" ly="-0.09" lz="-7" ux="5.923" uy="0.09" uz="-2" index="150" material="0" look="1" up="3" color="ff33d6ff"/>
 	</item>
 	<item parent="0" index="101">
-		<block lx="-5.435" ly="-0.09" lz="-7.787" ux="-5.375" uy="0.09" uz="-1.212" index="150" material="0" look="1" up="3" color="ff33d6ff"/>
+		<block lx="-5.922" ly="-0.09" lz="-7" ux="-5.863" uy="0.09" uz="-2" index="150" material="0" look="1" up="3" color="ff33d6ff"/>
 	</item>
 	<item parent="0" index="102">
 		<block lx="3.2" ly="0.675" lz="-8.25" ux="3.26" uy="0.862" uz="6.75" index="150" material="0" look="1" up="3" color="ffe0761f"/>
