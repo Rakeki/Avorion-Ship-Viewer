@@ -49,6 +49,20 @@ assign('outerCorner', [103, 107, 154, 174, 188, 184, 514]);
 assign('twisted1',    [108]);
 assign('twisted2',    [109]);
 assign('flatCorner',  [112]);
+// Newer families, worked out from the engine's per-id volumes (tools/probe): armour, smart, glow and glass
+// twisted/flat corners, and the patterned hull/armour families that repeat cube, edge, corner 1-3, flat,
+// twisted 1, twisted 2 (the order the game's block list names them).
+assign('twisted1',    [110, 118, 155, 175]);
+assign('twisted2',    [111, 119, 156, 176]);
+assign('flatCorner',  [113, 120, 157, 177]);
+assign('edge',        [114]);
+assign('corner',      [115, 192]);
+assign('innerCorner', [116, 193]);
+assign('outerCorner', [117, 194]);
+for (const f of [122, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310]) {
+  assign('edge', [f + 1]); assign('corner', [f + 2]); assign('innerCorner', [f + 3]); assign('outerCorner', [f + 4]);
+  assign('flatCorner', [f + 5]); assign('twisted1', [f + 6]); assign('twisted2', [f + 7]);
+}
 
 export function shapeFor(index) {
   return SHAPE_BY_INDEX[index] || 'cube';
@@ -56,9 +70,9 @@ export function shapeFor(index) {
 
 // Visual category: 'glow' (emissive), 'glass', 'holo', or 'solid'.
 export function kindFor(index) {
-  if (index >= 150 && index <= 154) return 'glow';
-  if (index >= 170 && index <= 174) return 'glass';
-  if (index === 190 || index === 191 || (index >= 182 && index <= 184)) return 'holo';
+  if (index >= 150 && index <= 157) return 'glow';
+  if (index >= 170 && index <= 177) return 'glass';
+  if ((index >= 190 && index <= 194) || (index >= 182 && index <= 184)) return 'holo';
   if (index === 61) return 'glow'; // light
   return 'solid';
 }

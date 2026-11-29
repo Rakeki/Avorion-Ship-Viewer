@@ -62,7 +62,10 @@ export function withinBudget(cost, budget, margin) {
 
 // Search the design's parameters. `build(params)` returns raw blocks (or null if the params don't fit).
 // `switches` are params treated as on/off (>= 0.5). Returns { params, m, score }.
-export function tune({ build, bounds, budget, rules: userRules = {}, switches = [], samples = 80000, starts = 12, seed = 12345 }) {
+// With `detail: true` the build is called with params.detail = 0 for the wide search (structure only, fast) and
+// then with detail = 1 (surface plating, paint and lights from designs/lib/skin.mjs): the scale is shrunk until the
+// detailed ship fits again, and a local search re-balances the internals with the detail included.
+export function tune({ build, bounds, budget, rules: userRules = {}, switches = [], samples = 80000, starts = 12, seed = 12345, detail = false }) {
   const rules = { ...DEFAULT_RULES, ...userRules };
   let s = seed;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -71,7 +74,7 @@ export function tune({ build, bounds, budget, rules: userRules = {}, switches = 
     if (!raw || !raw.length) return null;
     const m = measure(raw);
     // only blocks the game can actually build in their material (see MIN_MATERIAL / NOT_IN_MATERIAL)
-    if (unbuildable(m.blocks).length || !withinBudget(m.cost, budget, rules.margin) || overlaps(m.blocks)) return null;
+    if (unbuildable(m.blocks).length || !withinBudget(m.cost, budget, rules.margin) || overlaps(m.blocks.filter((b) => !b.deco))) return null;
     return { m, score: score(m, rules) };
   };
 
@@ -80,14 +83,14 @@ export function tune({ build, bounds, budget, rules: userRules = {}, switches = 
     const p = Object.fromEntries(Object.entries(bounds).map(([k, [a, b]]) => [k, a + rnd() * (b - a)]));
     const e = evaluate(p);
     if (e) pool.push({ p, e });
+    if (pool.length > starts * 50) { pool.sort((a, b) => b.e.score - a.e.score); pool.length = starts; } // keep memory bounded
   }
   pool.sort((a, b) => b.e.score - a.e.score);
   pool = pool.slice(0, starts);
   if (!pool.length) throw new Error('No design within budget: widen the bounds or shrink the hull.');
 
-  for (const cand of pool) {
-    let step = 0.25;
-    for (let iter = 0; iter < 400 && step > 0.002; iter++) {
+  const climb = (cand, step = 0.25, minStep = 0.002) => {
+    for (let iter = 0; iter < 400 && step > minStep; iter++) {
       let improved = false;
       for (const [k, [a, b]] of Object.entries(bounds)) {
         for (const dir of [1, -1]) {
@@ -98,14 +101,25 @@ export function tune({ build, bounds, budget, rules: userRules = {}, switches = 
       }
       if (!improved) step *= 0.5;
     }
-  }
+  };
+  if (detail) for (const c of pool) c.p.detail = 0;
+  for (const cand of pool) climb(cand);
   pool.sort((a, b) => b.e.score - a.e.score);
-  const best = pool[0];
+  let best = pool[0];
+
+  if (detail) {
+    // add the surface detail, shrink the scale until it fits the budget, then re-balance locally
+    let p = { ...best.p, detail: 1 }, e = evaluate(p);
+    for (let k = 0; !e && k < 60; k++) { p = { ...p, s: p.s - 0.01 }; e = evaluate(p); }
+    if (!e) throw new Error('The detailed ship does not fit the budget at any nearby scale.');
+    best = { p, e };
+    climb(best, 0.06, 0.004);
+  }
 
   // tidy the sizes (0.05 m, scale to 0.01) and re-check; shrink the scale a touch if rounding breaks the budget
   for (const down of [0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1]) {
     const tidy = Object.fromEntries(Object.entries(best.p).map(([k, v]) => [k,
-      switches.includes(k) ? (v >= 0.5 ? 1 : 0) : k === 's' ? Math.round(v * 100) / 100 - down * 0.05 : Math.round(v * 20) / 20]));
+      switches.includes(k) || k === 'detail' ? (v >= 0.5 ? 1 : 0) : k === 's' ? Math.round(v * 100) / 100 - down * 0.05 : Math.round(v * 20) / 20]));
     const e = evaluate(tidy);
     if (e) return { params: tidy, m: e.m, score: e.score };
   }

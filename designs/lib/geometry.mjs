@@ -43,7 +43,19 @@ export function makeBuilder() {
     oct(index, mat, color, x0, x1, y0, y1, z0, z1, edgeColor);
     oct(index, mat, color, -x1, -x0, y0, y1, z0, z1, edgeColor);
   };
-  return { blocks, add, sym, oct, symOct };
+  // Blunt bow (the user rejected pointed fronts): a short taper from the hull's outer half-width `ow` to the bow's
+  // half-width `fw`, then a bow block ending in a flat nose face, its top and bottom front edges chamfered. The top
+  // chamfer takes `accent` (a coloured nose seen from above). Returns the z of the nose face.
+  const bow = ({ index, edgeIndex, mat, color, accent = color, ow, oh, fw, z0, taperL, bowL, ch }) => {
+    add(B.hull, mat, color, -fw, fw, -oh, oh, z0, z0 + taperL);
+    sym(B.edgeHull, mat, color, fw, ow, -oh, oh, z0, z0 + taperL, '+x+z');
+    const zb = z0 + taperL, ze = zb + bowL;
+    add(index, mat, color, -fw, fw, -oh + ch, oh - ch, zb, ze);
+    add(edgeIndex, mat, accent, -fw, fw, oh - ch, oh, zb, ze, '+y+z');
+    add(edgeIndex, mat, color, -fw, fw, -oh, -oh + ch, zb, ze, '-y+z');
+    return ze;
+  };
+  return { blocks, add, sym, oct, symOct, bow };
 }
 
 // ---------- wedge orientation ----------

@@ -17,6 +17,8 @@ folder. Everything below was measured from the Avorion 2.5 engine; don't re-deri
    (copy the structure of `designs/warden.mjs`). Export `build<Name>(params)` returning blocks, or `null` when the
    params don't fit. Only *hidden internals*, overall scale `s`, armour thickness and pod sizes may be parameters;
    the outline must be fixed so the tuner can't make it ugly.
+   Paint accent bands onto the structure with `banded()` and put running lights/windows behind
+   `if (p.detail >= 0.5)` with `makeLights()` (both in `designs/lib/skin.mjs`; see the worked examples).
 3. **Write the tuner config** `designs/build-<name>.mjs` (copy `designs/build-warden.mjs`): budget, bounds, rules.
    Run `node designs/build-<name>.mjs`. It writes `designs/<Name>.xml` and prints cost, power, crew and motion.
 4. **Look at it.** Start the dev server (`preview_start` with config `viewer`, port 5173) and open
@@ -91,10 +93,17 @@ Options: `minShieldOfHull` (e.g. 0.2 when shields are available), `minIntegrityF
 
 ## Looks (user feedback; check every view)
 
+Read `visual-guide.md` (next to this file) before writing a silhouette. It is distilled from 27 workshop ships the
+user picked as good-looking and covers proportions, what counts as detail, paint ratios, lights, and a build-pass
+recipe. The rules below are the user's direct feedback on our own designs.
+
 - Fixed silhouette, systems hidden inside an armour shell; chamfered edges (edge-armour wedges on the shell corners).
 - No floating or decorative-only bits (a tail fin above the spine was called "random"); everything attached.
 - Nothing bolted on that reads as a box: thrusters go inside the hull or inside the shape of a pod, not as bricks.
-- Pointed prows read best from above (arrowhead from mirrored `'+x+z'` edge halves), not a ramp.
+- **No pointed fronts** (user, Nov 2026: "a pointy front doesn't look good"). Use a blunt bow: a short taper to a
+  flat, chamfered nose face (`bow()` in `makeBuilder()`), not a spear or arrowhead tip. Prongs end blunt too.
+- **No surface plating** (user, Nov 2026): "the beauty of a design is the shape and minor details, putting plates
+  over everything is not detail." No panels, plates or greebles tiled over the hull, flush or stepped.
 - Pods/nacelles: octagonal (`symOct`), not thin rails and not giant boxes. Keep the *actual* width >= ~2 m: pod params
   are multiplied by the scale `s` (~0.75 under 100k credits), so set the bound on param x s, not the param alone.
 - Each ship its own palette (Vanguard: steel/gunmetal/orange/cyan; Warden: bone/slate/teal/amber).
@@ -102,9 +111,14 @@ Options: `minShieldOfHull` (e.g. 0.2 when shields are available), `minIntegrityF
 
 ## Files
 
-- `designs/lib/geometry.mjs`: `makeBuilder()` (`add`, `sym`, `oct`, `symOct`), block ids `B`, material constants,
+- `designs/lib/geometry.mjs`: `makeBuilder()` (`add`, `sym`, `oct`, `symOct`, `bow`), block ids `B`, material constants,
   wedge orientation, `toXml`, `overlaps`.
-- `designs/lib/tuner.mjs`: `measure()`, `score()`, `tune()`, `report()`, `writeXml()`.
+- `designs/lib/skin.mjs`: minor details: `bandRanges()` + `banded()` paint accent bands onto structural blocks
+  (splitting them along z); `makeLights()` places dashed light rows and light strips, and `apply(blocks)` drops any
+  that would overlap the structure.
+- `designs/lib/tuner.mjs`: `measure()`, `score()`, `tune()`, `report()`, `writeXml()`. With `detail: true` the wide
+  search runs on the structure only (`params.detail = 0`, fast), then the skin is added, the scale shrunk until it
+  fits the budget and the internals re-balanced locally. Build functions take a `detail` param for this.
 - `designs/warden.mjs` + `build-warden.mjs`, `designs/vanguard.mjs` + `build-vanguard.mjs`: worked examples.
 - `tools/probe/probe.mjs`: engine verification (cost, stats, at-rest power, crew, capacity) + modelled flight draw.
 - `src/costs.js`, `src/shipstats.js`: the models (also used by the viewer's info card).

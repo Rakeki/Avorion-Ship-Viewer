@@ -27,6 +27,8 @@ Copy any of the XML files in `designs/` into `%APPDATA%\Avorion\ships` to load t
 - **Iron Hornet** (`build-ironhornet.mjs`): an early iron/titanium frigate, hand-placed.
 - **Vanguard** (`vanguard.mjs` + `build-vanguard.mjs`): an Iron/Titanium/Naonite shielded frigate.
 - **Warden** (`warden.mjs` + `build-warden.mjs`): an Iron/Titanium armoured gunship (no Naonite, so no shields).
+- **Kestrel** (`kestrel.mjs` + `build-kestrel.mjs`): an early-game Iron/Titanium light frigate (100k credits, 19k
+  iron, 4.5k titanium); titanium only where the game requires it (generators, canopy).
 
 Vanguard and Warden have a fixed silhouette; their `build-*.mjs` tuner searches the hidden internals, scale and
 armour against the cost and stats models below, within a budget (100k credits, 65k iron, 12k titanium, and 4k
@@ -36,7 +38,10 @@ or 0 naonite), keeping at least 3.5 GW of spare power for turrets.
 node designs/build-warden.mjs
 ```
 
-Shared helpers live in `designs/lib/` (`geometry.mjs` for block placement, `tuner.mjs` for the search). To check a
+All three have blunt bows, one accent colour in bands painted onto the hull, and a few running lights and
+windows (no surface plating), following a visual guide distilled from workshop ships (`.claude/skills/avorion-ship-design/visual-guide.md`).
+Shared helpers live in `designs/lib/` (`geometry.mjs` for block placement, `skin.mjs` for paint bands and lights,
+`tuner.mjs` for the search). To check a
 design in the real game engine (cost, stats, power at rest plus modelled flight draw, crew need and quarters):
 
 ```
