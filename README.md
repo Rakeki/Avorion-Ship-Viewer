@@ -20,25 +20,33 @@ npm run dev
 
 Then open http://localhost:5173. `npm run build` produces the static site in `dist/`. Pushes to `main` deploy to GitHub Pages through `.github/workflows/pages.yml`.
 
-## Example design
+## Example designs
 
-`designs/build-ironhornet.mjs` generates **Iron Hornet**, an early-game iron/titanium frigate (`designs/IronHornet.xml`). Copy the XML into `%APPDATA%\Avorion\ships` to load it in game.
+Copy any of the XML files in `designs/` into `%APPDATA%\Avorion\ships` to load them in game.
+
+- **Iron Hornet** (`build-ironhornet.mjs`): an early iron/titanium frigate, hand-placed.
+- **Vanguard** (`vanguard.mjs` + `build-vanguard.mjs`): an Iron/Titanium/Naonite shielded frigate.
+- **Warden** (`warden.mjs` + `build-warden.mjs`): an Iron/Titanium armoured gunship (no Naonite, so no shields).
+
+Vanguard and Warden have a fixed silhouette; their `build-*.mjs` tuner searches the hidden internals, scale and
+armour against the cost and stats models below, within a budget (100k credits, 65k iron, 12k titanium, and 4k
+or 0 naonite), keeping at least 3.5 GW of spare power for turrets.
 
 ```
-node designs/build-ironhornet.mjs
+node designs/build-warden.mjs
 ```
 
 ## Info card
 
 The **Info card** panel exports a 630×389 PNG: the ship bursting out of a comic panel on the left, and
-production cost, key stats (length, mass, volume, hull, shield, energy) and speed/turning/braking/power/armour
-ratings on the right.
+production cost, key stats (length, mass, hull, shield, energy used / produced, spare power) and
+speed/turning/braking/power/armour ratings on the right. Spare power turns red when a ship needs more than it makes.
 
 Options are grouped in the panel: **Ship** (camera angle and tilt, size, diagonal, position, flip, break out of
 the frame or stay inside it), **Look** (starburst/nebula/plain backdrop, accent/highlight/background colours,
 halftone, optional slanted panels) and **Sections** (show or hide cost, figures, ratings and tagline, and pick
-up to 6 figures from length, size, mass, volume, blocks, hull, shield, energy, thrust, cargo, processing and
-battery).
+up to 6 figures from length, size, mass, volume, blocks, hull, shield, energy, spare power, output, thrust, cargo,
+processing and battery).
 
 Production cost is calculated in the browser by `src/costs.js`. The per-block rates were measured from the
 game engine (`BlockPlan:getMoneyValue()` / `getResourceValue()` on Avorion 2.5) and match the engine's totals
@@ -51,9 +59,12 @@ thrust, shield, energy, battery, processing and braking are per-m³ rates by blo
 bays use `(x-0.5)(y-0.5)(z-0.5)`, solar energy uses surface area). Turning torque comes from thrusters:
 omni thrusters split 3×10⁷ N/m³ across axes by face area, directional thrusters push 1.25×10⁷ N/m³ along
 their facing, each times its lever arm about the centre of mass. Gyros aren't counted, as in the engine's
-stats. Everything matches the engine within 0.05% on the ships tested. Ratings are log-scale (each bar
-doubles the value): speed = thrust/mass, turning = torque/inertia, braking = dampening/mass,
-power = energy per kt, armour = (hull + shield) per m³.
+stats. Energy use is per-m³ by block type and material, measured on ships spawned in a sector
+(`EnergySystem.requiredEnergy`): inertia dampeners are by far the hungriest (~54 MW/m³), then hyperspace cores,
+shields, integrity fields, gyros, quarters and thrusters; engines, armour and cargo need none. Everything matches
+the engine within 0.05% on the ships tested. Ratings are log-scale (each bar doubles the value):
+speed = thrust/mass, turning = torque/inertia, braking = dampening/mass, power = spare energy per kt,
+armour = (hull + shield) per m³.
 
 ## Notes
 
