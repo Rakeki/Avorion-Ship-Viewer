@@ -31,13 +31,23 @@ node designs/build-ironhornet.mjs
 ## Info card
 
 The **Info card** panel exports a 630×389 PNG: the ship bursting out of a comic panel on the left, and
-production cost, size, volume, block count and thrust/agility/power/armour ratings on the right.
+production cost, key stats (length, mass, volume, hull, shield, energy) and speed/turning/braking/power/armour
+ratings on the right.
 
 Production cost is calculated in the browser by `src/costs.js`. The per-block rates were measured from the
 game engine (`BlockPlan:getMoneyValue()` / `getResourceValue()` on Avorion 2.5) and match the engine's totals
 to within 0.02% on the ships tested. Each block costs a rate per m³ of its box for its block type and
 material, rounded up per block; solar panels also charge for surface area. A game update that changes
 prices would need the rates re-measured.
+
+Ship stats come from `src/shipstats.js`, measured the same way from `BlockPlan:getStats()`. Mass, hull,
+thrust, shield, energy, battery, processing and braking are per-m³ rates by block type and material (cargo
+bays use `(x-0.5)(y-0.5)(z-0.5)`, solar energy uses surface area). Turning torque comes from thrusters:
+omni thrusters split 3×10⁷ N/m³ across axes by face area, directional thrusters push 1.25×10⁷ N/m³ along
+their facing, each times its lever arm about the centre of mass. Gyros aren't counted, as in the engine's
+stats. Everything matches the engine within 0.05% on the ships tested. Ratings are log-scale (each bar
+doubles the value): speed = thrust/mass, turning = torque/inertia, braking = dampening/mass,
+power = energy per kt, armour = (hull + shield) per m³.
 
 ## Notes
 

@@ -1,6 +1,7 @@
 // Comic-book info card (630 x 389): ship bursting out of a panel on the left, stats on the right.
 import * as THREE from 'three';
 import { shapeFor, trianglesFor } from './shapes.js';
+import { shipStats, derivedStats } from './shipstats.js';
 
 export const CARD_W = 630;
 export const CARD_H = 389;
@@ -28,38 +29,39 @@ function unitVolume(shape) {
   return (shapeVolume[shape] = Math.abs(v) / 6);
 }
 
-const GROUPS = {
-  thrust: [3],                               // engines
-  agility: [7, 13, 14, 15],                  // thrusters, directional thrusters, gyros, dampeners
-  power: [51, 52, 60],                       // batteries, generators, solar
-  armour: [8, 104, 105, 106, 107, 53, 50],   // armour, integrity field, shields
-};
-// Share of total volume that earns a full 5/5 rating
-const FULL = { thrust: 0.12, agility: 0.12, power: 0.12, armour: 0.3 };
+// Ratings from the engine-accurate stats (src/shipstats.js). Log scale: each bar doubles the value,
+// 1 bar at `base`, 5 bars at 16 x base. Bases were picked so typical early/mid-game ships spread out.
+export const RATINGS = [
+  { key: 'acceleration', label: 'SPEED', base: 2, unit: 'm/s²', digits: 1 },     // thrust / mass
+  { key: 'turning', label: 'TURNING', base: 25, unit: '°/s²', digits: 0 },       // thruster torque / inertia
+  { key: 'braking', label: 'BRAKING', base: 2, unit: 'm/s²', digits: 1 },        // inertia dampening / mass
+  { key: 'powerDensity', label: 'POWER', base: 0.1, unit: 'GW/kt', digits: 2 },  // energy yield / mass
+  { key: 'toughness', label: 'ARMOUR', base: 2, unit: 'HP/m³', digits: 1 },      // (hull + shield) / volume
+];
+const rate = (v, base) => (v <= 0 ? 0 : Math.max(1, Math.min(5, 1 + Math.floor(Math.log2(v / base)))));
 
 export function computeStats(blocks) {
   let total = 0;
   const byMat = new Array(7).fill(0);
-  const byGroup = { thrust: 0, agility: 0, power: 0, armour: 0 };
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const b of blocks) {
     const v = (b.ux - b.lx) * (b.uy - b.ly) * (b.uz - b.lz) * unitVolume(shapeFor(b.index));
     total += v;
     if (b.material >= 0 && b.material < 7) byMat[b.material] += v;
-    for (const [g, ids] of Object.entries(GROUPS)) if (ids.includes(b.index)) byGroup[g] += v;
     min[0] = Math.min(min[0], b.lx); min[1] = Math.min(min[1], b.ly); min[2] = Math.min(min[2], b.lz);
     max[0] = Math.max(max[0], b.ux); max[1] = Math.max(max[1], b.uy); max[2] = Math.max(max[2], b.uz);
   }
+  const engine = shipStats(blocks);
+  const derived = derivedStats(engine, total);
   const ratings = {};
-  for (const g of Object.keys(byGroup)) {
-    const f = total ? byGroup[g] / total : 0;
-    ratings[g] = f <= 0 ? 0 : Math.max(1, Math.min(5, Math.round((f / FULL[g]) * 5)));
-  }
+  for (const r of RATINGS) ratings[r.key] = rate(derived[r.key], r.base);
   return {
     blocks: blocks.length,
     volume: total,
     size: { w: max[0] - min[0], h: max[1] - min[1], l: max[2] - min[2] },
     materials: byMat.map((v, i) => ({ ...MATERIALS[i], index: i, volume: v })).filter((m) => m.volume > 0),
+    engine,
+    derived,
     ratings,
   };
 }
@@ -124,6 +126,8 @@ function fitSize(ctx, text, font, maxW, start, minSize = 12) {
 }
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
+// 1,234 / 12.3k / 1.2M style for tight stat cells
+const compact = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1) + 'k' : fmt(n));
 
 // Bounding box of the ship's opaque pixels after rotating by `angle` about the image centre (source px).
 const boundsCache = new WeakMap();
@@ -333,38 +337,45 @@ export function drawCard(ctx, { ship, stats, name, subtitle, tagline, credits, r
   const ksH = H - 16 - ksY;
   panel(rx, ksY, rw, ksH, 'KEY STATS');
   if (stats) {
-    const s = stats.size;
+    const e = stats.engine;
     const facts = [
-      ['LENGTH', `${s.l.toFixed(1)} m`],
-      ['SIZE', `${s.w.toFixed(0)}×${s.h.toFixed(0)}×${s.l.toFixed(0)}`],
-      ['VOLUME', `${fmt(stats.volume)} m³`],
-      ['BLOCKS', fmt(stats.blocks)],
+      ['LENGTH', `${stats.size.l.toFixed(1)} m`],
+      ['MASS', e.mass >= 1000 ? `${(e.mass / 1000).toFixed(e.mass >= 1e5 ? 0 : 1)} kt` : `${fmt(e.mass)} t`],
+      ['VOLUME', `${compact(stats.volume)} m³`],
+      ['HULL', `${compact(e.durability)} HP`],
+      ['SHIELD', e.shield > 0 ? `${compact(e.shield)}` : '—'],
+      ['ENERGY', `${(e.energyYield / 1e9).toFixed(e.energyYield >= 1e10 ? 0 : 1)} GW`],
     ];
+    const colW = (rw - 16) / 3;
     facts.forEach(([k, v], i) => {
-      const col = i % 2, row = Math.floor(i / 2);
-      const x = rx + 10 + col * (rw / 2 - 2), y = ksY + 18 + row * 30;
+      const col = i % 3, row = Math.floor(i / 3);
+      const x = rx + 10 + col * colW, y = ksY + 16 + row * 30;
       ctx.font = `9px ${BODY_FONT}`; ctx.fillStyle = MUTED; ctx.textAlign = 'left';
       ctx.fillText(k, x, y);
-      const vs = fitSize(ctx, v, TITLE_FONT, rw / 2 - 16, 17, 10);
+      const vs = fitSize(ctx, v, TITLE_FONT, colW - 6, 16, 9);
       ctx.font = `${vs}px ${TITLE_FONT}`; ctx.fillStyle = TEXT;
-      ctx.fillText(v, x, y + 14);
+      ctx.fillText(v, x, y + 13);
     });
-    // Ratings
-    const bars = [['THRUST', 'thrust'], ['AGILITY', 'agility'], ['POWER', 'power'], ['ARMOUR', 'armour']];
-    const top = ksY + 82, rowH = Math.min(17, (ksY + ksH - 10 - top) / bars.length);
-    bars.forEach(([label, key], i) => {
+    // Ratings from real stats, with the value they're based on
+    const top = ksY + 76, rowH = Math.min(18, (ksY + ksH - 8 - top) / RATINGS.length);
+    const barX = rx + 70, valW = 70, barsW = rw - 70 - valW - 10;
+    RATINGS.forEach((def, i) => {
       const y = top + i * rowH;
+      const bh = Math.min(11, rowH - 4);
+      ctx.textBaseline = 'middle';
       ctx.font = `10px ${BODY_FONT}`; ctx.fillStyle = TEXT; ctx.textAlign = 'left';
-      ctx.fillText(label, rx + 10, y + 6);
-      const r = stats.ratings[key];
+      ctx.fillText(def.label, rx + 10, y + bh / 2);
+      const r = stats.ratings[def.key];
       for (let k = 0; k < 5; k++) {
-        const px = rx + 84 + k * ((rw - 96) / 5);
-        const pw = (rw - 96) / 5 - 4;
+        const pw = barsW / 5 - 3, px = barX + k * (barsW / 5);
         ctx.fillStyle = k < r ? (k >= 3 ? VIOLET : '#49c6ff') : '#1e2d44';
-        poly(ctx, [[px + 3, y], [px + pw + 3, y], [px + pw, y + 12], [px, y + 12]]);
+        poly(ctx, [[px + 2, y], [px + pw + 2, y], [px + pw, y + bh], [px, y + bh]]);
         ctx.fill();
-        ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = INK; ctx.stroke();
       }
+      const v = stats.derived[def.key];
+      ctx.font = `9px ${BODY_FONT}`; ctx.fillStyle = MUTED; ctx.textAlign = 'right';
+      ctx.fillText(v > 0 ? `${v.toFixed(def.digits)} ${def.unit}` : '—', rx + rw - 8, y + bh / 2);
     });
   }
 
