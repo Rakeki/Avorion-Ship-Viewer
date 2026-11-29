@@ -35,7 +35,7 @@ export const RATINGS = [
   { key: 'acceleration', label: 'SPEED', base: 2, unit: 'm/s²', digits: 1 },     // thrust / mass
   { key: 'turning', label: 'TURNING', base: 25, unit: '°/s²', digits: 0 },       // thruster torque / inertia
   { key: 'braking', label: 'BRAKING', base: 2, unit: 'm/s²', digits: 1 },        // inertia dampening / mass
-  { key: 'powerDensity', label: 'POWER', base: 0.1, unit: 'GW/kt', digits: 2 },  // energy yield / mass
+  { key: 'powerDensity', label: 'POWER', base: 0.04, unit: 'GW/kt', digits: 2 },  // spare energy (after all blocks run) / mass
   { key: 'toughness', label: 'ARMOUR', base: 2, unit: 'HP/m³', digits: 1 },      // (hull + shield) / volume
 ];
 const rate = (v, base) => (v <= 0 ? 0 : Math.max(1, Math.min(5, 1 + Math.floor(Math.log2(v / base)))));
@@ -160,13 +160,21 @@ export const FACTS = {
   blocks: { label: 'BLOCKS', value: (s) => fmt(s.blocks) },
   hull: { label: 'HULL', value: (s) => `${compact(s.engine.durability)} HP` },
   shield: { label: 'SHIELD', value: (s) => (s.engine.shield > 0 ? compact(s.engine.shield) : '—') },
-  energy: { label: 'ENERGY', value: (s) => `${(s.engine.energyYield / 1e9).toFixed(s.engine.energyYield >= 1e10 ? 0 : 1)} GW` },
+  energy: { label: 'ENERGY', value: (s) => `${gw(s.engine.energyRequired)} / ${gw(s.engine.energyYield)} GW` },
+  spare: {
+    label: 'SPARE POWER',
+    value: (s) => { const v = s.engine.energyYield - s.engine.energyRequired; return `${v >= 0 ? '+' : '−'}${gw(Math.abs(v))} GW`; },
+    color: (s) => (s.engine.energyYield - s.engine.energyRequired < 0 ? '#ff5a5a' : null),
+  },
+  output: { label: 'OUTPUT', value: (s) => `${gw(s.engine.energyYield)} GW` },
   thrust: { label: 'THRUST', value: (s) => `${compact(s.engine.thrust / 1e6)} MN` },
   cargo: { label: 'CARGO', value: (s) => (s.engine.cargoHold > 0 ? compact(s.engine.cargoHold) : '—') },
   processing: { label: 'PROCESSING', value: (s) => compact(s.engine.processingPower) },
   battery: { label: 'BATTERY', value: (s) => `${compact(s.engine.storableEnergy / 1e9)} GJ` },
 };
-export const DEFAULT_FACTS = ['length', 'mass', 'volume', 'hull', 'shield', 'energy'];
+export const DEFAULT_FACTS = ['length', 'mass', 'hull', 'shield', 'energy', 'spare'];
+// GW with one decimal below 10 GW
+function gw(w) { const v = w / 1e9; return v.toFixed(v >= 10 ? 0 : 1); }
 
 // Cached horizontally mirrored copy of the ship image
 const flipCache = new WeakMap();
@@ -396,7 +404,7 @@ export function drawCard(ctx, opts) {
       ctx.fillText(FACTS[key].label, x, fy);
       const v = FACTS[key].value(stats);
       const vs = fitSize(ctx, v, TITLE_FONT, colW - 6, 16, 9);
-      ctx.font = `${vs}px ${TITLE_FONT}`; ctx.fillStyle = TEXT;
+      ctx.font = `${vs}px ${TITLE_FONT}`; ctx.fillStyle = FACTS[key].color?.(stats) || TEXT;
       ctx.fillText(v, x, fy + 17);
     });
     if (showRatings) {
