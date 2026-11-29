@@ -387,3 +387,47 @@ $('cardExport').addEventListener('click', () => {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }, 'image/png');
 });
+
+// ---------- design preview links ----------
+// ?ship=/designs/Warden.xml loads a plan served by this site (same-origin .xml paths only);
+// add &views=1 for a four-angle contact sheet (front 3/4, rear 3/4, side, top) to check a design's shape.
+async function showViews() {
+  for (let i = 0; i < 40 && !styled.gbuffer; i++) await new Promise((r) => setTimeout(r, 50));
+  const S = 480, sph = mesh.geometry.boundingSphere;
+  const rt = new THREE.WebGLRenderTarget(S, S, { type: THREE.UnsignedByteType });
+  const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+  const sheet = document.createElement('canvas');
+  sheet.width = sheet.height = S * 2;
+  const g = sheet.getContext('2d');
+  g.fillStyle = '#0a1220'; g.fillRect(0, 0, S * 2, S * 2);
+  const views = [[38, 24, 'front 3/4'], [150, 28, 'rear 3/4'], [-90, 4, 'side'], [180, 75, 'top']];
+  views.forEach(([a, t, label], i) => {
+    const ang = THREE.MathUtils.degToRad(a), tilt = THREE.MathUtils.degToRad(t);
+    const d = (sph.radius / Math.sin(THREE.MathUtils.degToRad(17.5))) * 0.95;
+    cam.position.set(sph.center.x + d * Math.cos(tilt) * Math.sin(ang), sph.center.y + d * Math.sin(tilt), sph.center.z + d * Math.cos(tilt) * Math.cos(ang));
+    cam.lookAt(sph.center); cam.near = d / 200; cam.far = d * 4; cam.updateProjectionMatrix();
+    styled.render(scene, cam, S, S, rt, 1);
+    const buf = new Uint8Array(S * S * 4);
+    styled.renderer.readRenderTargetPixels(rt, 0, 0, S, S, buf);
+    const img = g.createImageData(S, S);
+    for (let y = 0; y < S; y++) img.data.set(buf.subarray((S - 1 - y) * S * 4, (S - y) * S * 4), y * S * 4);
+    const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').putImageData(img, 0, 0);
+    g.drawImage(c, (i % 2) * S, Math.floor(i / 2) * S);
+    g.fillStyle = '#7f9bb0'; g.font = '14px sans-serif'; g.fillText(label, (i % 2) * S + 10, Math.floor(i / 2) * S + 22);
+  });
+  rt.dispose(); styled.renderer.setRenderTarget(null);
+  sheet.id = 'viewSheet';
+  sheet.title = 'Click to close';
+  Object.assign(sheet.style, { position: 'fixed', inset: '0', margin: 'auto', maxWidth: '96vw', maxHeight: '96vh', zIndex: 20, cursor: 'pointer', boxShadow: '0 0 0 1px #2b4a5e' });
+  sheet.addEventListener('click', () => sheet.remove());
+  document.getElementById('viewSheet')?.remove();
+  document.body.appendChild(sheet);
+}
+{
+  const qs = new URLSearchParams(location.search);
+  const path = qs.get('ship');
+  if (path && /^\/[\w\-./]+\.xml$/i.test(path) && !path.includes('..')) {
+    fetch(path).then((r) => r.text()).then((t) => loadFile(new File([t], path.split('/').pop())))
+      .then(() => { if (qs.get('views')) showViews(); });
+  }
+}

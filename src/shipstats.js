@@ -17,6 +17,10 @@ export const ID_PROFILE = {"1":0,"3":1,"4":2,"5":3,"6":4,"7":5,"8":6,"9":7,"10":
 export const ENERGY_REQ = {"1":[500000,500000,500000],"6":[5000000,5000000,5000000],"7":[4500000,4295450,4050000],"13":[3750000,3579550,3375000],"14":[7316880,7612800,8066660],"15":[54389600,54012400,53888900],"50":[18750000,20625000,23437500],"53":[9375000,9375000,9375000],"54":[18750000,18750000,18750000],"55":[25000000,25000000,25000000],"58":[7500000,7500000,7500000],"114":[2500000,2500000,2500000],"115":[833334,833334,833334],"116":[4166660,4166660,4166660],"117":[1666660,1666660,1666660],"118":[1250000,1250000,1250000],"119":[1250000,1250000,1250000],"120":[1250000,1250000,1250000]};
 const BASE_ENERGY = 5e8, BASE_BATTERY = 2e10;
 const THRUSTER_FORCE = 3e7;      // N per m3, id 7, split by face area
+// Power engines and thrusters draw while flying (W per m3). A spawned ship at rest reports 0 for them, so
+// these come from the in-game Energy screen of a player ship (Scount: 15.4 m3 titanium engines = 1.06 GW,
+// 29.3 m3 titanium thrusters = 2.0 GW). Assumed the same for every material until measured otherwise.
+export const FLIGHT_DRAW = { 3: 6.88e7, 7: 6.83e7, 13: 6.83e7 };
 const DIRECTIONAL_FORCE = 1.25e7; // N per m3, id 13
 
 function rates(index, material) {
@@ -26,7 +30,7 @@ function rates(index, material) {
 
 export function shipStats(blocks) {
   const t = { mass: 0, durability: 0, thrust: 0, inertiaDampening: 0, energyYield: BASE_ENERGY, storableEnergy: BASE_BATTERY,
-    shield: 0, processingPower: 0, cargoHold: 0, hyperspacePower: 0, yaw: 0, pitch: 0, roll: 0, energyRequired: 0 };
+    shield: 0, processingPower: 0, cargoHold: 0, hyperspacePower: 0, yaw: 0, pitch: 0, roll: 0, energyRequired: 0, energyFlight: 0 };
   const parts = [];
   let cx = 0, cy = 0, cz = 0;
   let sxx = 0, syy = 0, szz = 0, bxx = 0, byy = 0, bzz = 0; // second moments for the inertia tensor
@@ -41,6 +45,7 @@ export function shipStats(blocks) {
     }
     const er = ENERGY_REQ[b.index] ?? ((ID_PROFILE[b.index] ?? ID_PROFILE[1]) === ID_PROFILE[1] ? ENERGY_REQ[1] : null);
     if (er) t.energyRequired += (er[Math.min(b.material, 2)] || 0) * V;
+    if (FLIGHT_DRAW[b.index]) t.energyFlight += FLIGHT_DRAW[b.index] * V;
     const m = r[0] * V;
     const px = (b.lx + b.ux) / 2, py = (b.ly + b.uy) / 2, pz = (b.lz + b.uz) / 2;
     cx += m * px; cy += m * py; cz += m * pz;
@@ -71,6 +76,7 @@ export function shipStats(blocks) {
       t.roll += Math.abs(rx * f[1] - ry * f[0]);
     }
   }
+  t.energyInFlight = t.energyRequired + t.energyFlight; // what the in-game Energy screen shows as required
   return t;
 }
 
@@ -82,8 +88,8 @@ export function derivedStats(t, volume) {
     acceleration: kg ? t.thrust / kg : 0,                         // m/s^2
     turning: (turnRate('yaw') + turnRate('pitch')) / 2,           // deg/s^2, steering axes
     braking: kg ? t.inertiaDampening / kg : 0,                    // m/s^2
-    spareEnergy: t.energyYield - t.energyRequired,                // W left after every block runs (for turrets)
-    powerDensity: t.mass ? (t.energyYield - t.energyRequired) / 1e9 / (t.mass / 1000) : 0, // spare GW per kt
+    spareEnergy: t.energyYield - t.energyInFlight,                // W left with engines and thrusters running (for turrets)
+    powerDensity: t.mass ? (t.energyYield - t.energyInFlight) / 1e9 / (t.mass / 1000) : 0, // spare GW per kt in flight
     toughness: volume ? (t.durability + t.shield) / volume : 0,   // HP per m^3
   };
 }

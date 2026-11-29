@@ -1,10 +1,7 @@
 // "Warden": an Iron / Titanium armoured gunship (no Naonite, so no shields: protection comes from
 // titanium armour and an integrity field). Fixed silhouette; build-warden.mjs tunes the hidden internals,
 // scale and armour. Axes match Avorion: +Z forward, +Y up, X sideways.
-import { IRON, TITANIUM } from './vanguard.mjs';
-
-const B = { hull: 1, engine: 3, cargo: 5, quarters: 6, thruster: 7, armor: 8, dampener: 15, generator: 52, integrity: 53,
-  glow: 150, edgeHull: 100, edgeArmor: 104, edgeGlass: 171 };
+import { makeBuilder, IRON, TITANIUM, B } from './lib/geometry.mjs';
 // Palette: bone-white plating, slate hull, dark machinery, teal accent, amber glow
 const C = { plate: 'ffd9d3c5', hull: 'ff3b4350', dark: 'ff22262c', accent: 'ff1fb5a8', glow: 'ffffa43a', glass: 'ff6fd3ff', prow: 'ff1fb5a8' };
 
@@ -20,34 +17,10 @@ export const DEFAULTS = {
   hullTi: 1,     // share of filler hull in titanium
 };
 
-const Q = (v) => Math.round(v * 1000) / 1000;
-
 export function buildWarden(p) {
   p = { ...DEFAULTS, ...p };
   const s = p.s;
-  const blocks = [];
-  const add = (index, material, color, x0, x1, y0, y1, z0, z1, cut = null) => {
-    if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3 || z1 - z0 < 1e-3) return;
-    blocks.push({ index, material, color, lx: Q(x0), ux: Q(x1), ly: Q(y0), uy: Q(y1), lz: Q(z0), uz: Q(z1), cut });
-  };
-  const sym = (index, material, color, x0, x1, y0, y1, z0, z1, cut = null) => {
-    add(index, material, color, x0, x1, y0, y1, z0, z1, cut);
-    add(index, material, color, -x1, -x0, y0, y1, z0, z1, cut && cut.replace(/([+-])x/, (_, sg) => (sg === '+' ? '-' : '+') + 'x'));
-  };
-  const oct = (index, mat, color, x0, x1, y0, y1, z0, z1, edgeColor = color) => {
-    const c = Math.min(x1 - x0, y1 - y0) * 0.28;
-    add(index, mat, color, x0 + c, x1 - c, y0, y1, z0, z1);
-    add(index, mat, color, x0, x0 + c, y0 + c, y1 - c, z0, z1);
-    add(index, mat, color, x1 - c, x1, y0 + c, y1 - c, z0, z1);
-    add(B.edgeHull, mat, edgeColor, x0, x0 + c, y1 - c, y1, z0, z1, '-x+y');
-    add(B.edgeHull, mat, edgeColor, x1 - c, x1, y1 - c, y1, z0, z1, '+x+y');
-    add(B.edgeHull, mat, edgeColor, x0, x0 + c, y0, y0 + c, z0, z1, '-x-y');
-    add(B.edgeHull, mat, edgeColor, x1 - c, x1, y0, y0 + c, z0, z1, '+x-y');
-  };
-  const symOct = (index, mat, color, x0, x1, y0, y1, z0, z1, edgeColor) => {
-    oct(index, mat, color, x0, x1, y0, y1, z0, z1, edgeColor);
-    oct(index, mat, color, -x1, -x0, y0, y1, z0, z1, edgeColor);
-  };
+  const { blocks, add, sym, symOct } = makeBuilder();
 
   // ---- silhouette
   const hw = 5 * s, hh = 2.2 * s;

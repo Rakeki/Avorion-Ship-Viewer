@@ -1,11 +1,7 @@
 // "Vanguard" Mk II: an Iron / Titanium / Naonite combat frigate with a designed silhouette.
 // The look is fixed (proportions below); the tuner in build-vanguard.mjs only resizes the hidden internals,
 // overall scale, armour thickness and nacelles. Axes match Avorion: +Z forward, +Y up, X sideways.
-import { rotationFor } from '../src/shapes.js';
-
-export const IRON = 0, TITANIUM = 1, NAONITE = 2;
-const B = { hull: 1, engine: 3, cargo: 5, quarters: 6, thruster: 7, armor: 8, dampener: 15, shield: 50,
-  generator: 52, integrity: 53, glow: 150, edgeHull: 100, cornerHull: 101, edgeArmor: 104, edgeGlass: 171 };
+import { makeBuilder, IRON, TITANIUM, NAONITE, B } from './lib/geometry.mjs';
 // Palette: light steel plating, gunmetal hull, dark machinery, orange accent, cyan glow
 const C = { plate: 'ffb9c1c9', hull: 'ff4a525c', dark: 'ff23272d', accent: 'ffe0761f', nose: 'ff8c2f2f', glow: 'ff33d6ff', glass: 'ff6fd3ff' };
 
@@ -23,36 +19,10 @@ export const DEFAULTS = {
   port: 0.9,              // forward thruster port depth
 };
 
-const Q = (v) => Math.round(v * 1000) / 1000;
-
 export function buildVanguard(p) {
   p = { ...DEFAULTS, ...p };
   const s = p.s;
-  const blocks = [];
-  const add = (index, material, color, x0, x1, y0, y1, z0, z1, cut = null) => {
-    if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3 || z1 - z0 < 1e-3) return;
-    blocks.push({ index, material, color, lx: Q(x0), ux: Q(x1), ly: Q(y0), uy: Q(y1), lz: Q(z0), uz: Q(z1), cut });
-  };
-  const sym = (index, material, color, x0, x1, y0, y1, z0, z1, cut = null) => {
-    add(index, material, color, x0, x1, y0, y1, z0, z1, cut);
-    add(index, material, color, -x1, -x0, y0, y1, z0, z1, cut && cut.replace(/([+-])x/, (_, sg) => (sg === '+' ? '-' : '+') + 'x'));
-  };
-
-  // Octagonal prism along z: centre slab, side bars and four chamfer wedges (corner wedges use hull edges)
-  const oct = (index, mat, color, x0, x1, y0, y1, z0, z1, edgeColor = color) => {
-    const c = Math.min(x1 - x0, y1 - y0) * 0.28;
-    add(index, mat, color, x0 + c, x1 - c, y0, y1, z0, z1);
-    add(index, mat, color, x0, x0 + c, y0 + c, y1 - c, z0, z1);
-    add(index, mat, color, x1 - c, x1, y0 + c, y1 - c, z0, z1);
-    add(B.edgeHull, mat, edgeColor, x0, x0 + c, y1 - c, y1, z0, z1, '-x+y');
-    add(B.edgeHull, mat, edgeColor, x1 - c, x1, y1 - c, y1, z0, z1, '+x+y');
-    add(B.edgeHull, mat, edgeColor, x0, x0 + c, y0, y0 + c, z0, z1, '-x-y');
-    add(B.edgeHull, mat, edgeColor, x1 - c, x1, y0, y0 + c, z0, z1, '+x-y');
-  };
-  const symOct = (index, mat, color, x0, x1, y0, y1, z0, z1, edgeColor) => {
-    oct(index, mat, color, x0, x1, y0, y1, z0, z1, edgeColor);
-    oct(index, mat, color, -x1, -x0, y0, y1, z0, z1, edgeColor);
-  };
+  const { blocks, add, sym, symOct } = makeBuilder();
 
   // ---- silhouette (scaled)
   const hw = 4 * s, hh = 2 * s;                  // core half-width / half-height
@@ -136,43 +106,4 @@ export function buildVanguard(p) {
   sym(B.glow, IRON, C.accent, ow, ow + 0.06, 0.9 * s, 1.15 * s, zShell + 1 * s, zFront - 1 * s);
 
   return blocks;
-}
-
-// ---------- orientation for wedge cuts ----------
-const EDGE_MISSING = [[0, 1, 0], [1, 1, 0]];
-const PAIRS = [];
-for (let l = 0; l < 6; l++) for (let u = 0; u < 6; u++) if (l !== u && (l >> 1) !== (u >> 1)) PAIRS.push([l, u]);
-function orientFor(cut) {
-  const want = {};
-  for (const [, sg, a] of cut.matchAll(/([+-])([xyz])/g)) want['xyz'.indexOf(a)] = sg === '+' ? 1 : -1;
-  for (const [l, u] of PAIRS) {
-    const R = rotationFor(String(l), String(u));
-    const ok = EDGE_MISSING.every((pt) => {
-      const c = pt.map((v) => v - 0.5);
-      const r = [0, 1, 2].map((i) => R[i * 3] * c[0] + R[i * 3 + 1] * c[1] + R[i * 3 + 2] * c[2]);
-      return Object.entries(want).every(([ax, sgn]) => Math.sign(Math.round(r[ax] * 2)) === sgn);
-    });
-    if (ok) return [l, u];
-  }
-  throw new Error('No orientation for cut ' + cut);
-}
-
-export function withOrientation(blocks) {
-  return blocks.map((b) => { const [look, up] = b.cut ? orientFor(b.cut) : [1, 3]; return { ...b, look, up }; });
-}
-
-export function toXml(blocks) {
-  let xml = '<?xml version="1.0" encoding="utf-8"?>\n<plan accumulateHealth="true" convex="false">\n';
-  blocks.forEach((b, i) => {
-    xml += `\t<item parent="${i === 0 ? -1 : 0}" index="${i}">\n\t\t<block lx="${b.lx}" ly="${b.ly}" lz="${b.lz}" ux="${b.ux}" uy="${b.uy}" uz="${b.uz}" index="${b.index}" material="${b.material}" look="${b.look}" up="${b.up}" color="${b.color}"/>\n\t</item>\n`;
-  });
-  return xml + '</plan>\n';
-}
-
-export function overlaps(blocks) {
-  for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) {
-    const a = blocks[i], b = blocks[j];
-    if (a.lx < b.ux - 1e-6 && b.lx < a.ux - 1e-6 && a.ly < b.uy - 1e-6 && b.ly < a.uy - 1e-6 && a.lz < b.uz - 1e-6 && b.lz < a.uz - 1e-6) return [i, j];
-  }
-  return null;
 }

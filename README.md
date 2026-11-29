@@ -36,6 +36,17 @@ or 0 naonite), keeping at least 3.5 GW of spare power for turrets.
 node designs/build-warden.mjs
 ```
 
+Shared helpers live in `designs/lib/` (`geometry.mjs` for block placement, `tuner.mjs` for the search). To check a
+design in the real game engine (cost, stats, power at rest plus modelled flight draw, crew need and quarters):
+
+```
+node tools/probe/probe.mjs Warden=designs/Warden.xml
+```
+
+It runs a local-only Avorion server with its own throwaway galaxy under `tools/probe/.work`. Preview any design with
+`http://localhost:5173/?ship=/designs/Warden.xml&views=1` (four-angle contact sheet). The whole process, and every
+game fact it relies on, is written up as a Claude Code skill in `.claude/skills/avorion-ship-design/SKILL.md`.
+
 ## Info card
 
 The **Info card** panel exports a 630×389 PNG: the ship bursting out of a comic panel on the left, and

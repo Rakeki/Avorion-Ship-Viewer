@@ -1,5 +1,6 @@
 node_modules/
 dist/
 public/
-.claude/settings.local.json
-.claude/
+tools/probe/.work/
+.claude/*
+!.claude/skills/
