@@ -23,13 +23,16 @@ Then open http://localhost:5173. `npm run build` produces the static site in `di
 ## Info card
 
 The **Info card** panel exports a 630×389 PNG: the ship bursting out of a comic panel on the left, and
-production cost, key stats (length, mass, hull, shield, energy used / produced, spare power) and
+production cost, key stats (slots, mass, hull, shield, energy used / produced, spare power) and
 speed/turning/braking/power/armour ratings on the right. Spare power turns red when a ship needs more than it makes.
+Slots is the ship's subsystem socket count, worked out from its processing power with thresholds measured in the
+engine (5 from 800, 6 from 2000, 7 from ~3165, 8 from 5000, ...), and the lowest Building Knowledge that can build
+it (Iron 4, Titanium 5, Naonite 6, Trinium 8, Xanion 10, Ogonite 12, Avorion 15).
 
 Options are grouped in the panel: **Ship** (camera angle and tilt, size, diagonal, position, flip, break out of
 the frame or stay inside it), **Look** (starburst/nebula/plain backdrop, accent/highlight/background colours,
 halftone, optional slanted panels) and **Sections** (show or hide cost, figures, ratings and tagline, and pick
-up to 6 figures from length, size, mass, volume, blocks, hull, shield, energy, spare power, output, thrust, cargo,
+up to 6 figures from slots, length, size, mass, volume, blocks, hull, shield, energy, spare power, output, thrust, cargo,
 processing and battery).
 
 Production cost is calculated in the browser by `src/costs.js`. The per-block rates were measured from the

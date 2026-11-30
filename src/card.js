@@ -153,6 +153,11 @@ function shipBounds(img, angle) {
 
 // Key-stat figures the card can show (pick up to 6, in order)
 export const FACTS = {
+  slots: {
+    label: 'SLOTS',
+    value: (s) => { const n = socketsFor(s.engine.processingPower), k = knowledgeFor(n);
+      return `${n === 12 ? '12+' : n}${k ? ' · ' + k : ''}`; },   // 12+: higher steps not measured
+  },
   length: { label: 'LENGTH', value: (s) => `${s.size.l.toFixed(1)} m` },
   size: { label: 'SIZE', value: (s) => `${s.size.w.toFixed(0)}×${s.size.h.toFixed(0)}×${s.size.l.toFixed(0)}` },
   mass: { label: 'MASS', value: (s) => (s.engine.mass >= 1000 ? `${(s.engine.mass / 1000).toFixed(s.engine.mass >= 1e5 ? 0 : 1)} kt` : `${fmt(s.engine.mass)} t`) },
@@ -172,7 +177,20 @@ export const FACTS = {
   processing: { label: 'PROCESSING', value: (s) => compact(s.engine.processingPower) },
   battery: { label: 'BATTERY', value: (s) => `${compact(s.engine.storableEnergy / 1e9)} GJ` },
 };
-export const DEFAULT_FACTS = ['length', 'mass', 'hull', 'shield', 'energy', 'spare'];
+export const DEFAULT_FACTS = ['slots', 'mass', 'hull', 'shield', 'energy', 'spare'];
+
+// Subsystem sockets (slots) by processing power, measured in the Avorion 2.5 engine (ShipSystem(ship).numSockets on
+// spawned ships): [processing from, sockets]. Thresholds above 12 sockets weren't measured.
+export const SOCKET_STEPS = [[0, 1], [100, 2], [200, 3], [400, 4], [800, 5], [2000, 6], [3165, 7], [5000, 8], [8000, 9],
+  [12500, 10], [20000, 11], [31500, 12]];
+export function socketsFor(processing) {
+  let n = 1;
+  for (const [from, k] of SOCKET_STEPS) if (processing >= from) n = k;
+  return n;
+}
+// the lowest Building Knowledge that can build a ship with n sockets (data/scripts/lib/buildingknowledgeutility.lua)
+const KNOWLEDGE = [[4, 'Iron'], [5, 'Titanium'], [6, 'Naonite'], [8, 'Trinium'], [10, 'Xanion'], [12, 'Ogonite'], [15, 'Avorion']];
+export function knowledgeFor(n) { return KNOWLEDGE.find(([max]) => n <= max)?.[1] ?? null; }
 // GW with one decimal below 10 GW
 function gw(w) { const v = w / 1e9; return v.toFixed(v >= 10 ? 0 : 1); }
 
