@@ -120,3 +120,13 @@ details.group[open] summary::before { content: "▾ "; }
 details.group summary::-webkit-details-marker { display: none; }
 .fact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 .fact-grid label { margin-bottom: 6px; }
+
+/* Balance frames: before -> after table */
+.bal-result { font: 11.5px/1.5 Consolas, "Cascadia Mono", monospace; background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--line); padding: 8px 10px; margin-top: 10px; }
+.bal-result table { width: 100%; border-collapse: collapse; }
+.bal-result th { text-align: left; font-weight: normal; color: var(--muted); }
+.bal-result td { text-align: right; color: var(--text); white-space: nowrap; }
+.bal-result td.up { color: #7ee08a; } .bal-result td.down { color: #ff8a7a; }
+.bal-result p { margin: 6px 0 0; color: var(--muted); }
+.bal-result p.bad { color: #ff8a7a; }

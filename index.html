@@ -20,6 +20,54 @@
     </section>
 
     <section>
+      <h2>Balance frames <span class="tag">experimental</span></h2>
+      <p class="hint">Turns the ship's framework blocks into engines, thrusters, dampeners, generators, armour and
+        integrity or shield blocks to bring every rating bar as close to 3 as it can, within what your Building
+        Knowledge can build.</p>
+      <div class="row">
+        <label class="inline">Knowledge
+          <select id="balTier">
+            <option value="0">Iron (4 slots)</option>
+            <option value="1" selected>Titanium (5)</option>
+            <option value="2">Naonite (6)</option>
+            <option value="3">Trinium (8)</option>
+            <option value="4">Xanion (10)</option>
+            <option value="5">Ogonite (12)</option>
+            <option value="6">Avorion (15)</option>
+          </select></label>
+        <label class="inline">Effort
+          <select id="balEffort">
+            <option value="5">Quick</option>
+            <option value="15" selected>Normal</option>
+            <option value="45">Thorough</option>
+          </select></label>
+      </div>
+      <div class="row">
+        <label class="inline">Protection
+          <select id="balProtect">
+            <option value="auto" selected>Auto</option>
+            <option value="integrity">Integrity fields</option>
+            <option value="shield">Shields</option>
+          </select></label>
+        <label class="inline" id="balShieldWrap">Shield ≥
+          <select id="balShield">
+            <option value="0.3">30% of hull</option>
+            <option value="0.5">50% of hull</option>
+            <option value="0.75">75% of hull</option>
+            <option value="1">100% of hull</option>
+          </select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="balSystems" /> Also rebalance existing system blocks</label>
+      <button id="balRun" class="primary" disabled>Balance</button>
+      <div id="balProgress" class="progress" hidden><div></div></div>
+      <div id="balResult" class="bal-result" hidden></div>
+      <div class="row">
+        <button id="balDownload" disabled>Download .xml</button>
+        <button id="balRevert" disabled>Revert</button>
+      </div>
+    </section>
+
+    <section>
       <h2>Style</h2>
       <label>Ink thickness <output id="thicknessOut"></output>
         <input type="range" id="thickness" min="0" max="4" step="0.1" value="1.6" /></label>

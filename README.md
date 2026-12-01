@@ -53,6 +53,24 @@ the engine within 0.05% on the ships tested. Ratings are log-scale (each bar dou
 speed = thrust/mass, turning = torque/inertia, braking = dampening/mass, power = spare energy per kt,
 armour = (hull + shield) per m³.
 
+## Balance frames
+
+The **Balance frames** panel turns a ship's framework blocks into the systems that balance it best: engines,
+thrusters, inertia dampeners, generators, armour, and integrity field or shield generators. It aims every rating
+bar at 3, and it keeps the ship buildable and safe:
+
+- braking at least 12 m/s² and at least 1.5× the acceleration
+- spare power above zero with every engine and thruster running
+- protection: every block inside an integrity field (fields reach about 9.25× a generator's half-size on each
+  axis), or, from Naonite on, shields worth a set share of the hull (30%, or 50% from Trinium)
+- processing power under the slot limit of the chosen Building Knowledge (Iron 4 slots, Titanium 5, Naonite 6,
+  Trinium 8, Xanion 10), using only materials that knowledge builds and that the game allows for each block
+
+Tick **Also rebalance existing system blocks** to re-tune a finished ship rather than fill an unfinished frame.
+It runs in a background worker (Quick 5 s, Normal 15 s, Thorough 45 s), using the same engine-measured stats as the
+card, updated one block at a time. **Download .xml** writes the new block types and materials into your original
+file, with nothing else changed; **Revert** puts the loaded ship back.
+
 ## Notes
 
 - Block shapes and look/up orientations follow the open-source

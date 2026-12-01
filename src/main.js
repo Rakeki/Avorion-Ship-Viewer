@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { parsePlan, buildGeometry } from './plan.js';
+import { parsePlan, buildGeometry, applyBlockChanges } from './plan.js';
 import { StyledRenderer } from './renderer.js';
 import { exportTurntableGif } from './gif.js';
-import { CARD_W, CARD_H, FACTS, DEFAULT_FACTS, computeStats, renderShipStill, drawCard } from './card.js';
+import { CARD_W, CARD_H, FACTS, DEFAULT_FACTS, RATINGS, socketsFor, computeStats, renderShipStill, drawCard } from './card.js';
 import { planCost } from './costs.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +18,8 @@ controls.enableDamping = true;
 let mesh = null;
 let blocks = null;
 let fileName = 'ship';
+let sourceText = null;      // the loaded file, for writing balanced blocks back into it
+let originalBlocks = null;  // as loaded, for Revert
 let spinning = false;
 let spinAngle = 0;
 
@@ -64,6 +66,9 @@ async function loadFile(file) {
     setInfo('Loading ' + file.name + '…');
     const text = await file.text();
     blocks = parsePlan(text);
+    sourceText = text;
+    originalBlocks = blocks;
+    balanceOnLoad();
     fileName = file.name.replace(/\.xml$/i, '');
     // Workshop files are all called design.xml / plan.xml: use the folder id if the browser gives us a path.
     if (/^(design|plan)$/i.test(fileName) && file.webkitRelativePath) {
@@ -251,6 +256,97 @@ $('exportGif').addEventListener('click', async () => {
     btn.textContent = 'Export 360° GIF';
     bar.hidden = true;
   }
+});
+
+// ---------- balance frames ----------
+let balChanges = [];        // changes applied to the loaded file so far
+let balWorker = null;
+const TIER_NAMES = ['Iron', 'Titanium', 'Naonite', 'Trinium', 'Xanion', 'Ogonite', 'Avorion'];
+function balanceProtect() {
+  const p = $('balProtect').value;
+  return p === 'auto' ? (+$('balTier').value >= 2 ? 'shield' : 'integrity') : p;
+}
+function balanceControls() {
+  $('balShieldWrap').style.visibility = balanceProtect() === 'shield' ? 'visible' : 'hidden';
+  // Trinium and up: shields come first (half the hull) unless picked otherwise
+  if (!$('balShield').dataset.touched) $('balShield').value = +$('balTier').value >= 3 ? '0.5' : '0.3';
+}
+['balTier', 'balProtect'].forEach((id) => $(id).addEventListener('change', balanceControls));
+$('balShield').addEventListener('change', () => { $('balShield').dataset.touched = '1'; });
+balanceControls();
+function balanceOnLoad() {
+  balChanges = [];
+  $('balRun').disabled = false;
+  $('balDownload').disabled = true;
+  $('balRevert').disabled = true;
+  $('balResult').hidden = true;
+}
+function showBalance(r) {
+  const row = (label, a, b, digits, unit = '') => {
+    const cls = b > a * 1.001 ? 'up' : b < a * 0.999 ? 'down' : '';
+    return `<tr><th>${label}</th><td>${a.toFixed(digits)}</td><td>→</td><td class="${cls}">${b.toFixed(digits)}${unit}</td></tr>`;
+  };
+  const bars = (s) => RATINGS.map((x) => (s[x.key] <= 0 ? 0 : Math.max(1, Math.min(5, 1 + Math.floor(Math.log2(s[x.key] / x.base)))))).join('');
+  const a = r.before, b = r.after, sockets = socketsFor(b.processing), maxSockets = [4, 5, 6, 8, 10, 12, 15][r.tier];
+  const notes = [];
+  notes.push(`<p>Bars ${bars(a)} → ${bars(b)} · ${r.changes.length} of ${r.slots} slots changed</p>`);
+  notes.push(`<p class="${sockets > maxSockets ? 'bad' : ''}">Slots ${sockets} (${TIER_NAMES[r.tier]} allows ${maxSockets}) · processing ${Math.round(b.processing)}</p>`);
+  if (r.protect === 'integrity') notes.push(`<p class="${b.uncovered ? 'bad' : ''}">${b.uncovered ? b.uncovered + ' blocks outside integrity fields' : 'Every block inside an integrity field'}</p>`);
+  else notes.push(`<p class="${b.shieldShare < r.shieldShare ? 'bad' : ''}">Shields ${Math.round(100 * b.shieldShare)}% of hull (aim ${Math.round(100 * r.shieldShare)}%)</p>`);
+  if (b.spare <= 0) notes.push('<p class="bad">Not enough power to run every engine and thruster</p>');
+  if (!r.slots) notes.push('<p class="bad">No framework blocks to balance. Tick "Also rebalance existing system blocks" to re-tune a finished ship.</p>');
+  $('balResult').innerHTML = '<table>' +
+    row('Speed', a.acceleration, b.acceleration, 1, ' m/s²') + row('Turning', a.turning, b.turning, 0, ' °/s²') +
+    row('Braking', a.braking, b.braking, 1, ' m/s²') + row('Power', a.powerDensity, b.powerDensity, 2, ' GW/kt') +
+    row('Armour', a.toughness, b.toughness, 1, ' HP/m³') + '</table>' + notes.join('');
+  $('balResult').hidden = false;
+}
+$('balRun').addEventListener('click', () => {
+  if (!blocks) return;
+  if (balWorker) { balWorker.terminate(); balWorker = null; }
+  const btn = $('balRun'), bar = $('balProgress');
+  btn.disabled = true; btn.textContent = 'Balancing…'; bar.hidden = false;
+  bar.firstElementChild.style.width = '0%';
+  balWorker = new Worker(new URL('./balance.worker.js', import.meta.url), { type: 'module' });
+  const done = () => { btn.disabled = false; btn.textContent = 'Balance'; bar.hidden = true; balWorker?.terminate(); balWorker = null; };
+  balWorker.onmessage = (e) => {
+    if (e.data.progress !== undefined) { bar.firstElementChild.style.width = (e.data.progress * 100).toFixed(1) + '%'; return; }
+    if (e.data.error) { done(); alert('Balancing failed: ' + e.data.error); return; }
+    const r = e.data.result;
+    blocks = blocks.map((b) => ({ ...b }));
+    for (const c of r.changes) { blocks[c.i].index = c.index; blocks[c.i].material = c.material; }
+    // keep one entry per block, latest wins, so repeated runs write the final state
+    const byBlock = new Map(balChanges.map((c) => [c.i, c]));
+    for (const c of r.changes) byBlock.set(c.i, c);
+    balChanges = [...byBlock.values()];
+    rebuild();
+    cardOnLoad();
+    showBalance(r);
+    $('balDownload').disabled = !balChanges.length;
+    $('balRevert').disabled = !balChanges.length;
+    done();
+  };
+  balWorker.onerror = (e) => { done(); alert('Balancing failed: ' + e.message); };
+  balWorker.postMessage({
+    blocks: blocks.map(({ lx, ly, lz, ux, uy, uz, index, material, look, up }) => ({ lx, ly, lz, ux, uy, uz, index, material, look, up })),
+    options: { tier: +$('balTier').value, effort: +$('balEffort').value, protect: balanceProtect(), shieldShare: +$('balShield').value,
+      systems: $('balSystems').checked },
+  });
+});
+$('balRevert').addEventListener('click', () => {
+  blocks = originalBlocks;
+  balChanges = [];
+  rebuild(); cardOnLoad();
+  $('balResult').hidden = true; $('balDownload').disabled = true; $('balRevert').disabled = true;
+});
+$('balDownload').addEventListener('click', () => {
+  const xml = applyBlockChanges(sourceText, balChanges);
+  const url = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (fileName.replace(/[\/:*?"<>|]+/g, '_') || 'ship') + '-balanced.xml';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 });
 
 // handy for debugging

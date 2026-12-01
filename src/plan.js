@@ -9,14 +9,7 @@ export function parsePlan(text) {
 
   const plans = [...doc.getElementsByTagName('plan')];
   if (!plans.length) throw new Error('No <plan> found in this file.');
-  const inTurret = (el) => {
-    for (let p = el.parentElement; p; p = p.parentElement) if (p.tagName === 'turretDesign') return true;
-    return false;
-  };
-  const count = (el) => el.getElementsByTagName('block').length;
-  const pick = (list) => list.reduce((best, p) => (count(p) > count(best) ? p : best), list[0]);
-  const shipPlans = plans.filter((p) => !inTurret(p) && count(p) > 0);
-  const plan = shipPlans.length ? pick(shipPlans) : pick(plans);
+  const plan = pickPlan(plans);
 
   const blocks = [];
   for (const b of plan.getElementsByTagName('block')) {
@@ -33,6 +26,32 @@ export function parsePlan(text) {
   }
   if (!blocks.length) throw new Error('The plan in this file has no blocks.');
   return blocks;
+}
+
+// The ship's own plan: the biggest one that isn't a turret design.
+function pickPlan(plans) {
+  const inTurret = (el) => {
+    for (let p = el.parentElement; p; p = p.parentElement) if (p.tagName === 'turretDesign') return true;
+    return false;
+  };
+  const count = (el) => el.getElementsByTagName('block').length;
+  const pick = (list) => list.reduce((best, p) => (count(p) > count(best) ? p : best), list[0]);
+  const shipPlans = plans.filter((p) => !inTurret(p) && count(p) > 0);
+  return shipPlans.length ? pick(shipPlans) : pick(plans);
+}
+
+// Write block changes ([{ i, index, material }], i = position in parsePlan's list) back into the original XML text,
+// leaving everything else (colours, tree, turret designs, other attributes) as it was.
+export function applyBlockChanges(text, changes) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  const blocks = pickPlan([...doc.getElementsByTagName('plan')]).getElementsByTagName('block');
+  for (const c of changes) {
+    blocks[c.i].setAttribute('index', String(c.index));
+    blocks[c.i].setAttribute('material', String(c.material));
+  }
+  // keep the file's own declaration line (some browsers' serializers add one, some don't)
+  const decl = text.match(/^\s*<\?xml[^>]*\?>\s*/)?.[0] ?? '';
+  return decl + new XMLSerializer().serializeToString(doc).replace(/^\s*<\?xml[^>]*\?>\s*/, '');
 }
 
 function parseColor(s) {
