@@ -276,8 +276,8 @@ $('balShield').addEventListener('change', () => { $('balShield').dataset.touched
 balanceControls();
 function balanceOnLoad() {
   balChanges = [];
+  balSuffix = 'balanced';
   $('balRun').disabled = false;
-  $('balLower').disabled = false;
   $('balDownload').disabled = true;
   $('balRevert').disabled = true;
   $('balResult').hidden = true;
@@ -290,14 +290,16 @@ function showBalance(r) {
   const bars = (s) => RATINGS.map((x) => (s[x.key] <= 0 ? 0 : Math.max(1, Math.min(5, 1 + Math.floor(Math.log2(s[x.key] / x.base)))))).join('');
   const a = r.before, b = r.after, sockets = socketsFor(b.processing), maxSockets = [4, 5, 6, 8, 10, 12, 15][r.tier];
   const notes = [];
-  if (r.lowered !== null) notes.push(`<p>${r.lowered ? `${r.lowered} blocks moved to ${TIER_NAMES[r.tier]} or below` : `Already buildable with ${TIER_NAMES[r.tier]}`}` +
+  if (r.lowered) notes.push(`<p>${r.lowered} blocks moved to ${TIER_NAMES[r.tier]} or below` +
     (r.toFrame ? ` · ${r.toFrame} it can't build became framework` : '') + '</p>');
+  if (r.above) notes.push(`<p class="bad">${r.above} blocks ${TIER_NAMES[r.tier]} can't build are left as they were. Tick "Lower every block to this Knowledge" to move them down.</p>`);
   notes.push(`<p>Bars ${bars(a)} → ${bars(b)} · ${r.changes.length} blocks changed · ${r.slots} slots</p>`);
   notes.push(`<p class="${sockets > maxSockets ? 'bad' : ''}">Slots ${sockets} (${TIER_NAMES[r.tier]} allows ${maxSockets}) · processing ${Math.round(b.processing)}</p>`);
+  if (r.tooBig) notes.push(`<p class="bad">Too big for ${TIER_NAMES[r.tier]}: the blocks it can't change already need ${socketsFor(r.fixedProc)} slots, so it balanced without the slot limit</p>`);
   if (r.protect === 'integrity') notes.push(`<p class="${b.uncovered ? 'bad' : ''}">${b.uncovered ? b.uncovered + ' blocks outside integrity fields' : 'Every block inside an integrity field'}</p>`);
   else notes.push(`<p class="${b.shieldShare < r.shieldShare ? 'bad' : ''}">Shields ${Math.round(100 * b.shieldShare)}% of hull (aim ${Math.round(100 * r.shieldShare)}%)</p>`);
   if (b.spare <= 0) notes.push('<p class="bad">Not enough power to run every engine and thruster</p>');
-  if (!r.slots && r.lowered === null) notes.push('<p class="bad">No framework blocks to balance. Tick "Also rebalance existing system blocks" to re-tune a finished ship.</p>');
+  if (!r.slots && !r.lowered) notes.push('<p class="bad">No framework blocks to balance. Tick "Also rebalance existing system blocks" to re-tune a finished ship.</p>');
   $('balResult').innerHTML = '<table>' +
     row('Speed', a.acceleration, b.acceleration, 1, ' m/s²') + row('Turning', a.turning, b.turning, 0, ' °/s²') +
     row('Braking', a.braking, b.braking, 1, ' m/s²') + row('Power', a.powerDensity, b.powerDensity, 2, ' GW/kt') +
@@ -305,15 +307,14 @@ function showBalance(r) {
   $('balResult').hidden = false;
 }
 let balSuffix = 'balanced';
-function runBalance(lower) {
+$('balRun').addEventListener('click', () => {
   if (!blocks) return;
   if (balWorker) { balWorker.terminate(); balWorker = null; }
-  const btn = $(lower ? 'balLower' : 'balRun'), label = btn.textContent, bar = $('balProgress');
-  $('balRun').disabled = $('balLower').disabled = true;
-  btn.textContent = lower ? 'Lowering…' : 'Balancing…'; bar.hidden = false;
+  const btn = $('balRun'), bar = $('balProgress');
+  btn.disabled = true; btn.textContent = 'Balancing…'; bar.hidden = false;
   bar.firstElementChild.style.width = '0%';
   balWorker = new Worker(new URL('./balance.worker.js', import.meta.url), { type: 'module' });
-  const done = () => { $('balRun').disabled = $('balLower').disabled = false; btn.textContent = label; bar.hidden = true; balWorker?.terminate(); balWorker = null; };
+  const done = () => { btn.disabled = false; btn.textContent = 'Balance'; bar.hidden = true; balWorker?.terminate(); balWorker = null; };
   balWorker.onmessage = (e) => {
     if (e.data.progress !== undefined) { bar.firstElementChild.style.width = (e.data.progress * 100).toFixed(1) + '%'; return; }
     if (e.data.error) { done(); alert('Balancing failed: ' + e.data.error); return; }
@@ -327,7 +328,7 @@ function runBalance(lower) {
     rebuild();
     cardOnLoad();
     showBalance(r);
-    if (lower) balSuffix = 'lowtech';
+    if (r.lowered) balSuffix = 'lowtech';
     $('balDownload').disabled = !balChanges.length;
     $('balRevert').disabled = !balChanges.length;
     done();
@@ -336,11 +337,9 @@ function runBalance(lower) {
   balWorker.postMessage({
     blocks: blocks.map(({ lx, ly, lz, ux, uy, uz, index, material, look, up }) => ({ lx, ly, lz, ux, uy, uz, index, material, look, up })),
     options: { tier: +$('balTier').value, effort: +$('balEffort').value, protect: balanceProtect(), shieldShare: +$('balShield').value,
-      systems: $('balSystems').checked, lower },
+      systems: $('balSystems').checked, lower: $('balLower').checked },
   });
-}
-$('balRun').addEventListener('click', () => runBalance(false));
-$('balLower').addEventListener('click', () => runBalance(true));
+});
 $('balRevert').addEventListener('click', () => {
   blocks = originalBlocks;
   balChanges = [];

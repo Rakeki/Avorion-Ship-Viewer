@@ -73,12 +73,13 @@ It runs in a background worker (Quick 5 s, Normal 15 s, Thorough 45 s), using th
 card, updated one block at a time. **Download .xml** writes the new block types and materials into your original
 file, with nothing else changed; **Revert** puts the loaded ship back.
 
-**Lower tech** rebuilds a ship for an earlier Building Knowledge: every block above the chosen tier (or in a material
-the game doesn't build it in) moves to the best material that tier builds for it, for example Trinium armour to
-Titanium and Naonite hull to Titanium. Blocks the tier can't build at all change too: shield generators, hyperspace
-cores and (at Iron) generators, batteries and integrity field generators become framework, and glow and glass become
-hull of the same shape. Then it runs the balancer, which refills that framework, so a Titanium ship gets integrity
-fields where its shields were. Tick **Also rebalance existing system blocks** to let it re-tune the rest as well.
+**Lower every block to this Knowledge** (ticked by default) rebuilds a ship for an earlier Building Knowledge before
+balancing: every block above the chosen tier (or in a material the game doesn't build it in) moves to the best
+material that tier builds for it, for example Trinium armour to Titanium and Naonite hull to Titanium. Blocks the tier
+can't build at all change too: shield generators, hyperspace cores and (at Iron) generators, batteries and integrity
+field generators become framework, and glow and glass become hull of the same shape. The balancer then refills that
+framework, so a Titanium ship gets integrity fields where its shields were. Untick it to balance without touching
+the rest of the ship; the result then counts the blocks the tier can't build.
 
 ## Notes
 

@@ -79,7 +79,7 @@ export function balanceFrames(blocks, options = {}) {
   const tier = options.tier ?? 1;
   const protect = options.protect ?? (tier >= 2 ? 'shield' : 'integrity');
   const shieldShare = options.shieldShare ?? (tier >= 3 ? 0.5 : 0.3);
-  const cap = PROCESSING_CAP[tier] * 0.98;
+  let cap = PROCESSING_CAP[tier] * 0.98;
   const seconds = options.effort ?? 10;
 
   const n = blocks.length;
@@ -208,6 +208,12 @@ export function balanceFrames(blocks, options = {}) {
   // lower tech: swap every block down before balancing, so `before` is still the ship as loaded
   let toFrame = 0;
   for (const [i, { id, m }] of lowering) { set(i, id * 100 + 90 + m); if (id === FRAMEWORK && blocks[i].index !== FRAMEWORK) toFrame++; }
+  // processing the slots can't change: every block but framework and armour adds 1 per m3, so a big ship's hull alone
+  // can be over the tier's limit. Then no fill gets under it, and chasing it would only strip out every engine and
+  // generator, so drop that goal (the result says the ship is too big for the tier).
+  const fixedProc = T.proc - slots.reduce((s, i) => s + rates(cur[i].id, cur[i].m)[7] * B[i].V, 0);
+  const tooBig = fixedProc > cap;
+  if (tooBig) cap = Infinity;
   const t0 = Date.now(), deadline = t0 + seconds * 1000;
   let lastReport = 0;
   const report = (f) => { const now = Date.now(); if (options.onProgress && now - lastReport > 150) { lastReport = now; options.onProgress(Math.min(1, f)); } };
@@ -257,6 +263,6 @@ export function balanceFrames(blocks, options = {}) {
     changes.push(ch);
   });
   options.onProgress?.(1);
-  return { before, after, changes, slots: slots.length, protect, shieldShare, cap: PROCESSING_CAP[tier], tier,
-    lowered: options.lower ? lowering.size : null, toFrame };
+  return { before, after, changes, slots: slots.length, protect, shieldShare, cap: PROCESSING_CAP[tier], tier, tooBig, fixedProc,
+    lowered: lowering.size, toFrame, above: cur.filter((c) => c.m > tier || !buildable(c.id, c.m)).length };
 }
