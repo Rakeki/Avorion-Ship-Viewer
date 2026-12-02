@@ -17,10 +17,12 @@ export const ID_PROFILE = {"1":0,"3":1,"4":2,"5":3,"6":4,"7":5,"8":6,"9":7,"10":
 export const ENERGY_REQ = {"1":[500000,500000,500000],"6":[5000000,5000000,5000000],"7":[4500000,4295450,4050000],"13":[3750000,3579550,3375000],"14":[7316880,7612800,8066660],"15":[54389600,54012400,53888900],"50":[18750000,20625000,23437500],"53":[9375000,9375000,9375000],"54":[18750000,18750000,18750000],"55":[25000000,25000000,25000000],"58":[7500000,7500000,7500000],"114":[2500000,2500000,2500000],"115":[833334,833334,833334],"116":[4166660,4166660,4166660],"117":[1666660,1666660,1666660],"118":[1250000,1250000,1250000],"119":[1250000,1250000,1250000],"120":[1250000,1250000,1250000]};
 const BASE_ENERGY = 5e8, BASE_BATTERY = 2e10;
 const THRUSTER_FORCE = 3e7;      // N per m3, id 7, split by face area
-// Power engines and thrusters draw while flying (W per m3). A spawned ship at rest reports 0 for them, so
-// these come from the in-game Energy screen of a player ship (Scount: 15.4 m3 titanium engines = 1.06 GW,
-// 29.3 m3 titanium thrusters = 2.0 GW). Assumed the same for every material until measured otherwise.
-export const FLIGHT_DRAW = { 3: 6.88e7, 7: 6.83e7, 13: 6.83e7 };
+// Extra power engines need on top of the at-rest figure (W per m3). A spawned ship reports 0 for engines,
+// but the in-game ship stats panel ("Req. Energy") adds ~3.7 MW per m3 of engine: Miner0 (246 m3 titanium
+// engines) shows 8.73 GW there vs 7.79 GW at rest in the engine. Thrusters' draw is already in ENERGY_REQ.
+// The live Energy tab's per-system figures swing with throttle (up to ~69 MW/m3 at full burn), so this is
+// the steady figure the game itself shows for a design, not a worst case.
+export const FLIGHT_DRAW = { 3: 3.7e6 };
 const DIRECTIONAL_FORCE = 1.25e7; // N per m3, id 13
 
 function rates(index, material) {
@@ -76,7 +78,7 @@ export function shipStats(blocks) {
       t.roll += Math.abs(rx * f[1] - ry * f[0]);
     }
   }
-  t.energyInFlight = t.energyRequired + t.energyFlight; // what the in-game Energy screen shows as required
+  t.energyInFlight = t.energyRequired + t.energyFlight; // the in-game stats panel's "Req. Energy"
   return t;
 }
 
@@ -88,7 +90,7 @@ export function derivedStats(t, volume) {
     acceleration: kg ? t.thrust / kg : 0,                         // m/s^2
     turning: (turnRate('yaw') + turnRate('pitch')) / 2,           // deg/s^2, steering axes
     braking: kg ? t.inertiaDampening / kg : 0,                    // m/s^2
-    spareEnergy: t.energyYield - t.energyInFlight,                // W left with engines and thrusters running (for turrets)
+    spareEnergy: t.energyYield - t.energyInFlight,                // W left after Req. Energy (for turrets)
     powerDensity: t.mass ? (t.energyYield - t.energyInFlight) / 1e9 / (t.mass / 1000) : 0, // spare GW per kt in flight
     toughness: volume ? (t.durability + t.shield) / volume : 0,   // HP per m^3
   };

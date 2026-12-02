@@ -2,7 +2,7 @@
 // Building Knowledge tier the player has. Same goals as the info card's rating bars:
 //   - every bar aimed at 3 (the middle of [4, 8) x base on a log scale)
 //   - braking at least 12 m/s2 and at least 1.5 x the acceleration
-//   - spare power above zero with engines and thrusters running
+//   - spare power above zero (output minus the game's Req. Energy)
 //   - protection: every block inside an integrity field (before Naonite), or shields worth a share of the hull
 //   - processing power under the tier's subsystem-socket limit, so that tier's knowledge can build the ship
 // Stats come from the same engine-measured model as the card (src/shipstats.js), updated one block at a time.
