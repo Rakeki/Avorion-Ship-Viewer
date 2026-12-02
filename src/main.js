@@ -314,7 +314,7 @@ $('balRun').addEventListener('click', () => {
     if (e.data.error) { done(); alert('Balancing failed: ' + e.data.error); return; }
     const r = e.data.result;
     blocks = blocks.map((b) => ({ ...b }));
-    for (const c of r.changes) { blocks[c.i].index = c.index; blocks[c.i].material = c.material; }
+    for (const c of r.changes) { Object.assign(blocks[c.i], { index: c.index, material: c.material }); if (c.look) Object.assign(blocks[c.i], { look: c.look, up: c.up }); }
     // keep one entry per block, latest wins, so repeated runs write the final state
     const byBlock = new Map(balChanges.map((c) => [c.i, c]));
     for (const c of r.changes) byBlock.set(c.i, c);

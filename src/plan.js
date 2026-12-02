@@ -40,7 +40,7 @@ function pickPlan(plans) {
   return shipPlans.length ? pick(shipPlans) : pick(plans);
 }
 
-// Write block changes ([{ i, index, material }], i = position in parsePlan's list) back into the original XML text,
+// Write block changes ([{ i, index, material, look?, up? }], i = position in parsePlan's list) back into the original XML text,
 // leaving everything else (colours, tree, turret designs, other attributes) as it was.
 export function applyBlockChanges(text, changes) {
   const doc = new DOMParser().parseFromString(text, 'application/xml');
@@ -48,6 +48,7 @@ export function applyBlockChanges(text, changes) {
   for (const c of changes) {
     blocks[c.i].setAttribute('index', String(c.index));
     blocks[c.i].setAttribute('material', String(c.material));
+    if (c.look !== undefined) { blocks[c.i].setAttribute('look', String(c.look)); blocks[c.i].setAttribute('up', String(c.up)); }
   }
   // keep the file's own declaration line (some browsers' serializers add one, some don't)
   const decl = text.match(/^\s*<\?xml[^>]*\?>\s*/)?.[0] ?? '';

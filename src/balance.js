@@ -21,7 +21,10 @@ const ARMOR_MATS = [0, 1, 3, 5];
 const FILLS = [
   { id: 9, ok: () => true },                     // stays framework
   { id: 3, ok: () => true },                     // engine
-  { id: 7, ok: () => true },                     // thruster
+  { id: 7, ok: () => true },                     // thruster: a medium push along every axis
+  // directional thruster: 2.5x a thruster's turning push, but only along its facing (engine-measured), so it's placed
+  // facing sideways (yaw) or up/down (pitch); facing forward it would turn nothing
+  { id: 13, ok: () => true, looks: [0, 2] },
   { id: 15, ok: () => true },                    // inertia dampener (braking)
   { id: 52, ok: (m) => m >= 1 },                 // generator
   { id: 8, ok: (m) => ARMOR_MATS.includes(m) },  // armour
@@ -69,9 +72,11 @@ export function balanceFrames(blocks, options = {}) {
     const mats = [];
     for (let m = tier; m >= 0; m--) if (f.ok(m)) { mats.push(m); break; }
     for (const m of [1, 0]) if (m <= tier && f.ok(m) && !mats.includes(m)) mats.push(m);
-    for (const m of mats) options_.push(f.id * 10 + m);
+    // fill code: id * 100 + facing * 10 + material (facing 9: whatever the block already faces)
+    for (const m of mats) for (const L of f.looks ?? [9]) options_.push(f.id * 100 + L * 10 + m);
   }
-  const cur = blocks.map((b) => ({ id: b.index, m: b.material }));
+  const cur = blocks.map((b) => ({ id: b.index, m: b.material, look: +b.look }));
+  const codeOf = (i) => cur[i].id * 100 + (cur[i].id === 13 ? cur[i].look : 9) * 10 + cur[i].m;
 
   // ---- running totals (same sums as shipStats)
   const T = { mass: 0, durability: 0, thrust: 0, damp: 0, yield: BASE_ENERGY, shield: 0, proc: 0, req: 0, flight: 0,
@@ -90,7 +95,7 @@ export function balanceFrames(blocks, options = {}) {
   };
   blocks.forEach((b, i) => { addBlock(i, b.index, b.material, 1); volume += B[i].V * unitVolume(shapeFor(b.index)); });
   const fixedThrusters = [], slotThrusters = new Set(), isSlot = new Set(slots);
-  blocks.forEach((b, i) => { if ((b.index === 7 || b.index === 13) && !isSlot.has(i)) fixedThrusters.push(i); if (b.index === 7 && isSlot.has(i)) slotThrusters.add(i); });
+  blocks.forEach((b, i) => { if (b.index === 7 || b.index === 13) (isSlot.has(i) ? slotThrusters.add(i) : fixedThrusters.push(i)); });
 
   // ---- integrity coverage, kept up to date as generators come and go
   const covered = new Int32Array(n);
@@ -109,13 +114,14 @@ export function balanceFrames(blocks, options = {}) {
   if (protect === 'integrity') blocks.forEach((b, i) => { if (b.index === 53) field(i, 1); });
 
   const set = (i, code) => {
-    const id = Math.floor(code / 10), m = code % 10, was = cur[i];
-    if (was.id === id && was.m === m) return;
+    const id = Math.floor(code / 100), L = Math.floor(code / 10) % 10, m = code % 10, was = cur[i];
+    const look = L === 9 ? B[i].look : L;   // only directional thrusters take a facing; the rest keep their own
+    if (was.id === id && was.m === m && was.look === look) return;
     addBlock(i, was.id, was.m, -1); addBlock(i, id, m, 1);
     if (protect === 'integrity') { if (was.id === 53 && id !== 53) field(i, -1); else if (was.id !== 53 && id === 53) field(i, 1); }
-    if (was.id === 7) slotThrusters.delete(i);
-    if (id === 7) slotThrusters.add(i);
-    cur[i] = { id, m };
+    if (was.id === 7 || was.id === 13) slotThrusters.delete(i);
+    if (id === 7 || id === 13) slotThrusters.add(i);
+    cur[i] = { id, m, look };
   };
 
   // ---- stats from the totals (as derivedStats)
@@ -125,19 +131,19 @@ export function balanceFrames(blocks, options = {}) {
     const qx = T.sxx - M * cx * cx + T.bxx, qy = T.syy - M * cy * cy + T.byy, qz = T.szz - M * cz * cz + T.bzz;
     const I = { pitch: qy + qz, yaw: qx + qz };
     let yaw = 0, pitch = 0;
-    const torque = (i, id) => {
+    const torque = (i, id, look) => {
       const p = B[i], rx = p.px - cx, ry = p.py - cy, rz = p.pz - cz;
       if (id === 7) {
         const S = 2 * (p.x * p.y + p.y * p.z + p.x * p.z), k = (THRUSTER_FORCE * p.V) / S;
         const fx = k * p.y * p.z, fy = k * p.x * p.z, fz = k * p.x * p.y;
         yaw += fx * Math.abs(rz) + fz * Math.abs(rx); pitch += fy * Math.abs(rz) + fz * Math.abs(ry);
       } else {
-        const F = DIRECTIONAL_FORCE * p.V, a = p.look >> 1, f = [a === 0 ? F : 0, a === 1 ? F : 0, a === 2 ? F : 0];
+        const F = DIRECTIONAL_FORCE * p.V, a = look >> 1, f = [a === 0 ? F : 0, a === 1 ? F : 0, a === 2 ? F : 0];
         pitch += Math.abs(ry * f[2] - rz * f[1]); yaw += Math.abs(rz * f[0] - rx * f[2]);
       }
     };
-    for (const i of fixedThrusters) torque(i, cur[i].id);
-    for (const i of slotThrusters) torque(i, 7);
+    for (const i of fixedThrusters) torque(i, cur[i].id, B[i].look);
+    for (const i of slotThrusters) torque(i, cur[i].id, cur[i].look);
     const rate = (t, q) => (q > 0 ? (t / (q * 1000)) * (180 / Math.PI) : 0);
     const spare = T.yield - (T.req + T.flight);
     return {
@@ -181,7 +187,7 @@ export function balanceFrames(blocks, options = {}) {
     improved = false;
     const order = [...slots].sort(() => rand() - 0.5);
     for (let k = 0; k < order.length; k++) {
-      const i = order[k], keep = cur[i].id * 10 + cur[i].m;
+      const i = order[k], keep = codeOf(i);
       let bestCode = keep, bestL = curLoss;
       for (const c of options_) { if (c === keep) continue; set(i, c); const l = loss(stats()); if (l < bestL - 1e-9) { bestL = l; bestCode = c; } }
       set(i, bestCode);
@@ -190,27 +196,33 @@ export function balanceFrames(blocks, options = {}) {
     }
   }
   // 2) anneal until the time is up: random single-slot changes, accepting some worse ones early on
-  let best = { loss: curLoss, fill: slots.map((i) => cur[i].id * 10 + cur[i].m) };
+  let best = { loss: curLoss, fill: slots.map(codeOf) };
   if (slots.length) {
     const start = Date.now(), span = Math.max(1, deadline - start);
     for (let step = 0; ; step++) {
       if ((step & 255) === 0) { const now = Date.now(); if (now >= deadline) break; report(0.5 + ((now - start) / span) * 0.5); }
       const frac = (Date.now() - start) / span, temp = 2 * (1 - frac) ** 2 + 1e-3;
-      const i = slots[Math.floor(rand() * slots.length)], keep = cur[i].id * 10 + cur[i].m;
+      const i = slots[Math.floor(rand() * slots.length)], keep = codeOf(i);
       const c = options_[Math.floor(rand() * options_.length)];
       if (c === keep) continue;
       set(i, c);
       const l = loss(stats());
       if (l <= curLoss || rand() < Math.exp((curLoss - l) / temp)) {
         curLoss = l;
-        if (l < best.loss) best = { loss: l, fill: slots.map((j) => cur[j].id * 10 + cur[j].m) };
+        if (l < best.loss) best = { loss: l, fill: slots.map(codeOf) };
       } else set(i, keep);
     }
     slots.forEach((i, k) => set(i, best.fill[k]));
   }
   const after = stats();
   const changes = [];
-  slots.forEach((i) => { if (cur[i].id !== blocks[i].index || cur[i].m !== blocks[i].material) changes.push({ i, index: cur[i].id, material: cur[i].m }); });
+  slots.forEach((i) => {
+    const c = cur[i];
+    if (c.id === blocks[i].index && c.m === blocks[i].material && (c.id !== 13 || c.look === +blocks[i].look)) return;
+    const ch = { i, index: c.id, material: c.m };
+    if (c.id === 13) Object.assign(ch, { look: String(c.look), up: (c.look >> 1) === 0 ? '3' : '0' });   // directional: its facing
+    changes.push(ch);
+  });
   options.onProgress?.(1);
   return { before, after, changes, slots: slots.length, protect, shieldShare, cap: PROCESSING_CAP[tier], tier };
 }

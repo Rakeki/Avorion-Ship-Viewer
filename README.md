@@ -56,7 +56,9 @@ armour = (hull + shield) per m³.
 ## Balance frames
 
 The **Balance frames** panel turns a ship's framework blocks into the systems that balance it best: engines,
-thrusters, inertia dampeners, generators, armour, and integrity field or shield generators. It aims every rating
+thrusters, directional thrusters, inertia dampeners, generators, armour, and integrity field or shield generators.
+Directional thrusters push 2.5× harder than thrusters but along one axis only (measured in the engine), so it faces
+each one sideways (to yaw) or up/down (to pitch). It aims every rating
 bar at 3, and it keeps the ship buildable and safe:
 
 - braking at least 12 m/s² and at least 1.5× the acceleration
