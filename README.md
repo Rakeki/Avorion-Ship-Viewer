@@ -50,7 +50,7 @@ stats. Energy use is per-m³ by block type and material, measured on ships spawn
 (`EnergySystem.requiredEnergy`): inertia dampeners are by far the hungriest (~54 MW/m³), then hyperspace cores,
 shields, integrity fields, gyros, quarters and thrusters; engines, armour and cargo need none. Everything matches
 the engine within 0.05% on the ships tested. Ratings are log-scale (each bar doubles the value):
-speed = thrust/mass, turning = torque/inertia, braking = dampening/mass, power = spare energy per kt,
+speed = thrust/mass, turning = torque/inertia (weaker of yaw and pitch), braking = dampening/mass, power = spare energy per kt,
 armour = (hull + shield) per m³.
 
 ## Balance frames

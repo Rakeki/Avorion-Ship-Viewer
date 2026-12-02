@@ -1,23 +1,14 @@
 // Frame balancer: turns a ship's framework blocks (id 9) into the systems that best balance its stats, for the
-// Building Knowledge tier the player has. Same goals as the info card's rating bars:
-//   - every bar aimed at 3 (the middle of [4, 8) x base on a log scale)
-//   - braking at least 12 m/s2 and at least 1.5 x the acceleration
-//   - brake thrust (thrusters pushing back) at least half the engine thrust
-//   - spare power above zero (output minus the game's Req. Energy)
-//   - protection: every block inside an integrity field (before Naonite), or shields worth a share of the hull
-//   - processing power under the tier's subsystem-socket limit, so that tier's knowledge can build the ship
+// Building Knowledge tier the player has. The goals are the shared design rules (src/rules.js ruleLoss): every rating
+// bar at 3, dampener braking and thruster brake thrust floors, spare power, protection, and the tier's socket limit.
 // Stats come from the same engine-measured model as the card (src/shipstats.js), updated one block at a time.
 import { PROFILES, ID_PROFILE, ENERGY_REQ, FLIGHT_DRAW, MIN_REVERSE } from './shipstats.js';
 import { shapeFor, trianglesFor } from './shapes.js';
+import { TIERS, PROCESSING_CAP, PROC_MARGIN, FIELD_SCALE, buildable, ruleLoss } from './rules.js';
 
-export const TIERS = ['Iron', 'Titanium', 'Naonite', 'Trinium', 'Xanion', 'Ogonite', 'Avorion'];
-// processing power where the next socket starts, for the most sockets each tier's knowledge allows
-// (Iron 4, Titanium 5, Naonite 6, Trinium 8, Xanion 10; Ogonite 12 and Avorion 15 aren't limiting in practice)
-export const PROCESSING_CAP = [800, 2000, 3160, 8000, 20000, Infinity, Infinity];
+export { TIERS, PROCESSING_CAP, buildable };
 const FRAMEWORK = 9;
-const FIELD_SCALE = 9.25;          // integrity field reach: a box this many half-sizes round the generator
 const BASE_ENERGY = 5e8, THRUSTER_FORCE = 3e7, DIRECTIONAL_FORCE = 1.25e7;
-const ARMOR_MATS = [0, 1, 3, 5];
 // what a frame may become, and the materials the game builds each one in
 const FILLS = [
   { id: 9, ok: () => true },                     // stays framework
@@ -27,16 +18,11 @@ const FILLS = [
   // facing sideways (yaw) or up/down (pitch); facing forward/back it turns nothing but gives brake thrust
   { id: 13, ok: () => true, looks: [0, 2, 4] },
   { id: 15, ok: () => true },                    // inertia dampener (braking)
-  { id: 52, ok: (m) => m >= 1 },                 // generator
-  { id: 8, ok: (m) => ARMOR_MATS.includes(m) },  // armour
-  { id: 53, ok: (m) => m >= 1, protect: 'integrity' },
-  { id: 50, ok: (m) => m >= 2, protect: 'shield' },
+  { id: 52, ok: (m) => buildable(52, m) },       // generator
+  { id: 8, ok: (m) => buildable(8, m) },         // armour
+  { id: 53, ok: (m) => buildable(53, m), protect: 'integrity' },
+  { id: 50, ok: (m) => buildable(50, m), protect: 'shield' },
 ];
-// What the game builds (from player/workshop builds and the game's own plans): the lowest material each block allows,
-// and armour, which has no Naonite, Xanion or Avorion version. A plan loads with other pairs, but the game won't build them.
-const MIN_MATERIAL = { 50: 2, 55: 2, 152: 2, 153: 2, 154: 2, 51: 1, 52: 1, 53: 1, 170: 1, 171: 1, 172: 1, 173: 1, 174: 1 };
-const NOT_IN_MATERIAL = Object.fromEntries([8, 104, 105, 106, 107].map((id) => [id, [2, 4, 6]]));
-export const buildable = (id, m) => m >= (MIN_MATERIAL[id] ?? 0) && !(NOT_IN_MATERIAL[id] || []).includes(m);
 // what a block the tier can't build at all becomes: glow and glass shapes turn to hull of the same shape, cube systems
 // (shield, hyperspace core, battery, generator, integrity field) to framework for the balancer to refill
 const LOWER_SUBSTITUTE = { 152: 101, 153: 102, 154: 103, 170: 1, 171: 100, 172: 101, 173: 102, 174: 103 };
@@ -56,8 +42,6 @@ function planLowering(blocks, tier) {
   });
   return plan;
 }
-
-const RATING = { acceleration: 2, turning: 25, braking: 2, powerDensity: 0.04, toughness: 2 };
 
 const rates = (id, m) => { const p = PROFILES[ID_PROFILE[id] ?? ID_PROFILE[1]]; return p[m] || p[0]; };
 const shapeVol = {};
@@ -80,7 +64,7 @@ export function balanceFrames(blocks, options = {}) {
   const tier = options.tier ?? 1;
   const protect = options.protect ?? (tier >= 2 ? 'shield' : 'integrity');
   const shieldShare = options.shieldShare ?? (tier >= 3 ? 0.5 : 0.3);
-  let cap = PROCESSING_CAP[tier] * 0.98;
+  let cap = PROCESSING_CAP[tier] * PROC_MARGIN;
   const seconds = options.effort ?? 10;
 
   const n = blocks.length;
@@ -180,33 +164,17 @@ export function balanceFrames(blocks, options = {}) {
     const spare = T.yield - (T.req + T.flight);
     return {
       acceleration: kg ? T.thrust / kg : 0,
-      turning: (rate(yaw, I.yaw) + rate(pitch, I.pitch)) / 2,
+      turning: Math.min(rate(yaw, I.yaw), rate(pitch, I.pitch)),   // the weaker steering axis (as derivedStats)
       braking: kg ? T.damp / kg : 0,
-      reverse: T.thrust ? Math.max(MIN_REVERSE, back / T.thrust) : 0,
+      reverseThrust: T.thrust ? Math.max(MIN_REVERSE, back / T.thrust) : 0,
       powerDensity: M ? spare / 1e9 / (M / 1000) : 0,
       toughness: volume ? (T.durability + T.shield) / volume : 0,
       spare, processing: T.proc, shieldShare: T.shield / (T.durability || 1), uncovered,
     };
   }
 
-  // ---- the goal
-  const TARGET = Object.entries(RATING).map(([key, base]) => ({ key, lo: 4 * base, hi: 8 * base, mid: 4 * Math.SQRT2 * base }));
-  Object.assign(TARGET.find((t) => t.key === 'braking'), { lo: 12, mid: 16, hi: 64 });
-  function loss(s) {
-    let L = 0;
-    for (const t of TARGET) {
-      const v = s[t.key];
-      if (!(v > 0)) { L += t.key === 'powerDensity' ? 100 + 400 * Math.max(0, -v) / t.lo : 40; continue; }
-      const d = Math.log2(v / t.mid);
-      L += d * d + (v < t.lo || v >= t.hi ? 4 + 4 * Math.abs(d) : 0);
-    }
-    if (s.acceleration > 0 && s.braking < 1.5 * s.acceleration) L += 4 + 8 * Math.log2((1.5 * s.acceleration) / Math.max(s.braking, 0.1));
-    if (s.acceleration > 0 && s.reverse < 0.5) L += 4 + 8 * Math.log2(0.5 / s.reverse);
-    if (protect === 'integrity') { if (s.uncovered > 0) L += 30 + 0.5 * s.uncovered; }
-    else if (s.shieldShare < shieldShare) L += 20 + 60 * (shieldShare - s.shieldShare);
-    if (s.processing > cap) L += 50 + 400 * (s.processing / cap - 1);
-    return L;
-  }
+  // ---- the goal: the shared design rules (src/rules.js)
+  const loss = (s) => ruleLoss(s, { protect, shieldShare, cap });
 
   const before = stats();
   // lower tech: swap every block down before balancing, so `before` is still the ship as loaded

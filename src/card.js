@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { shapeFor, trianglesFor } from './shapes.js';
 import { shipStats, derivedStats } from './shipstats.js';
+import { RATING_BASE } from './rules.js';
 
 export const CARD_W = 630;
 export const CARD_H = 389;
@@ -30,13 +31,13 @@ function unitVolume(shape) {
 }
 
 // Ratings from the engine-accurate stats (src/shipstats.js). Log scale: each bar doubles the value,
-// 1 bar at `base`, 5 bars at 16 x base. Bases were picked so typical early/mid-game ships spread out.
+// 1 bar at `base`, 5 bars at 16 x base (src/rules.js RATING_BASE, shared with the balancers).
 export const RATINGS = [
-  { key: 'acceleration', label: 'SPEED', base: 2, unit: 'm/s²', digits: 1 },     // thrust / mass
-  { key: 'turning', label: 'TURNING', base: 25, unit: '°/s²', digits: 0 },       // thruster torque / inertia
-  { key: 'braking', label: 'BRAKING', base: 2, unit: 'm/s²', digits: 1 },        // inertia dampening / mass
-  { key: 'powerDensity', label: 'POWER', base: 0.04, unit: 'GW/kt', digits: 2 },  // spare energy (after all blocks run) / mass
-  { key: 'toughness', label: 'ARMOUR', base: 2, unit: 'HP/m³', digits: 1 },      // (hull + shield) / volume
+  { key: 'acceleration', label: 'SPEED', base: RATING_BASE.acceleration, unit: 'm/s²', digits: 1 },     // thrust / mass
+  { key: 'turning', label: 'TURNING', base: RATING_BASE.turning, unit: '°/s²', digits: 0 },       // thruster torque / inertia, weaker of yaw and pitch
+  { key: 'braking', label: 'BRAKING', base: RATING_BASE.braking, unit: 'm/s²', digits: 1 },        // inertia dampening / mass
+  { key: 'powerDensity', label: 'POWER', base: RATING_BASE.powerDensity, unit: 'GW/kt', digits: 2 },  // spare energy (after all blocks run) / mass
+  { key: 'toughness', label: 'ARMOUR', base: RATING_BASE.toughness, unit: 'HP/m³', digits: 1 },      // (hull + shield) / volume
 ];
 const rate = (v, base) => (v <= 0 ? 0 : Math.max(1, Math.min(5, 1 + Math.floor(Math.log2(v / base)))));
 

@@ -97,7 +97,10 @@ export function derivedStats(t, volume) {
   const turnRate = (axis) => (t.inertia[axis] > 0 ? (t[axis] / (t.inertia[axis] * 1000)) * (180 / Math.PI) : 0);
   return {
     acceleration: kg ? t.thrust / kg : 0,                         // m/s^2
-    turning: (turnRate('yaw') + turnRate('pitch')) / 2,           // deg/s^2, steering axes
+    // the weaker steering axis: an average let balancers point every directional thruster up/down, and the Skiff
+    // showed yaw 0.12 rad/s vs pitch 0.56 in game (the model had the same 0.22 ratio)
+    turning: Math.min(turnRate('yaw'), turnRate('pitch')),        // deg/s^2
+    yaw: turnRate('yaw'), pitch: turnRate('pitch'),               // deg/s^2 each
     braking: kg ? t.inertiaDampening / kg : 0,                    // m/s^2, inertia dampeners
     brakeThrust: kg ? t.brakeThrust / kg : 0,                     // m/s^2, thrusters pushing back (game's "brake thrust")
     reverseThrust: t.reverseThrust,                               // brake thrust / engine thrust
