@@ -301,7 +301,7 @@ function showBalance(r) {
   if (b.spare <= 0) notes.push('<p class="bad">Not enough power to run every engine and thruster</p>');
   const brakeAim = Math.max(12, 1.5 * b.acceleration);
   if (b.braking < brakeAim * 0.995) notes.push(`<p class="bad">Braking ${b.braking.toFixed(1)} m/s² is short of ${brakeAim.toFixed(1)} (12, and 1.5 × speed). ` +
-    `Only inertia dampeners brake; thrusters don't. ${$('balSystems').checked ? 'Not enough slots to fit more dampeners.' : 'Tick "Also rebalance existing system blocks" so it can turn more blocks into dampeners.'}</p>`);
+    `This figure comes only from inertia dampeners; thrusters add brake thrust on top but don't raise it. ${$('balSystems').checked ? 'Not enough slots to fit more dampeners.' : 'Tick "Also rebalance existing system blocks" so it can turn more blocks into dampeners.'}</p>`);
   if (!r.slots && !r.lowered) notes.push('<p class="bad">No framework blocks to balance. Tick "Also rebalance existing system blocks" to re-tune a finished ship.</p>');
   $('balResult').innerHTML = '<table>' +
     row('Speed', a.acceleration, b.acceleration, 1, ' m/s²') + row('Turning', a.turning, b.turning, 0, ' °/s²') +
