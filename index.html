@@ -23,7 +23,7 @@
       <h2>Balance frames <span class="tag">experimental</span></h2>
       <p class="hint">Turns the ship's framework blocks into engines, thrusters, dampeners, generators, armour and
         integrity or shield blocks to bring every rating bar as close to 3 as it can, within what your Building
-        Knowledge can build.</p>
+        Knowledge can build. <b>Lower tech</b> first moves every block down to that Knowledge's materials.</p>
       <div class="row">
         <label class="inline">Knowledge
           <select id="balTier">
@@ -58,7 +58,10 @@
           </select></label>
       </div>
       <label class="check"><input type="checkbox" id="balSystems" /> Also rebalance existing system blocks</label>
-      <button id="balRun" class="primary" disabled>Balance</button>
+      <div class="row">
+        <button id="balRun" class="primary" disabled>Balance</button>
+        <button id="balLower" disabled title="Moves every block down to the chosen Knowledge's materials (blocks it can't build become framework), then balances">Lower tech</button>
+      </div>
       <div id="balProgress" class="progress" hidden><div></div></div>
       <div id="balResult" class="bal-result" hidden></div>
       <div class="row">

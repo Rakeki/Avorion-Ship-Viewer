@@ -277,6 +277,7 @@ balanceControls();
 function balanceOnLoad() {
   balChanges = [];
   $('balRun').disabled = false;
+  $('balLower').disabled = false;
   $('balDownload').disabled = true;
   $('balRevert').disabled = true;
   $('balResult').hidden = true;
@@ -289,26 +290,30 @@ function showBalance(r) {
   const bars = (s) => RATINGS.map((x) => (s[x.key] <= 0 ? 0 : Math.max(1, Math.min(5, 1 + Math.floor(Math.log2(s[x.key] / x.base)))))).join('');
   const a = r.before, b = r.after, sockets = socketsFor(b.processing), maxSockets = [4, 5, 6, 8, 10, 12, 15][r.tier];
   const notes = [];
-  notes.push(`<p>Bars ${bars(a)} → ${bars(b)} · ${r.changes.length} of ${r.slots} slots changed</p>`);
+  if (r.lowered !== null) notes.push(`<p>${r.lowered ? `${r.lowered} blocks moved to ${TIER_NAMES[r.tier]} or below` : `Already buildable with ${TIER_NAMES[r.tier]}`}` +
+    (r.toFrame ? ` · ${r.toFrame} it can't build became framework` : '') + '</p>');
+  notes.push(`<p>Bars ${bars(a)} → ${bars(b)} · ${r.changes.length} blocks changed · ${r.slots} slots</p>`);
   notes.push(`<p class="${sockets > maxSockets ? 'bad' : ''}">Slots ${sockets} (${TIER_NAMES[r.tier]} allows ${maxSockets}) · processing ${Math.round(b.processing)}</p>`);
   if (r.protect === 'integrity') notes.push(`<p class="${b.uncovered ? 'bad' : ''}">${b.uncovered ? b.uncovered + ' blocks outside integrity fields' : 'Every block inside an integrity field'}</p>`);
   else notes.push(`<p class="${b.shieldShare < r.shieldShare ? 'bad' : ''}">Shields ${Math.round(100 * b.shieldShare)}% of hull (aim ${Math.round(100 * r.shieldShare)}%)</p>`);
   if (b.spare <= 0) notes.push('<p class="bad">Not enough power to run every engine and thruster</p>');
-  if (!r.slots) notes.push('<p class="bad">No framework blocks to balance. Tick "Also rebalance existing system blocks" to re-tune a finished ship.</p>');
+  if (!r.slots && r.lowered === null) notes.push('<p class="bad">No framework blocks to balance. Tick "Also rebalance existing system blocks" to re-tune a finished ship.</p>');
   $('balResult').innerHTML = '<table>' +
     row('Speed', a.acceleration, b.acceleration, 1, ' m/s²') + row('Turning', a.turning, b.turning, 0, ' °/s²') +
     row('Braking', a.braking, b.braking, 1, ' m/s²') + row('Power', a.powerDensity, b.powerDensity, 2, ' GW/kt') +
     row('Armour', a.toughness, b.toughness, 1, ' HP/m³') + '</table>' + notes.join('');
   $('balResult').hidden = false;
 }
-$('balRun').addEventListener('click', () => {
+let balSuffix = 'balanced';
+function runBalance(lower) {
   if (!blocks) return;
   if (balWorker) { balWorker.terminate(); balWorker = null; }
-  const btn = $('balRun'), bar = $('balProgress');
-  btn.disabled = true; btn.textContent = 'Balancing…'; bar.hidden = false;
+  const btn = $(lower ? 'balLower' : 'balRun'), label = btn.textContent, bar = $('balProgress');
+  $('balRun').disabled = $('balLower').disabled = true;
+  btn.textContent = lower ? 'Lowering…' : 'Balancing…'; bar.hidden = false;
   bar.firstElementChild.style.width = '0%';
   balWorker = new Worker(new URL('./balance.worker.js', import.meta.url), { type: 'module' });
-  const done = () => { btn.disabled = false; btn.textContent = 'Balance'; bar.hidden = true; balWorker?.terminate(); balWorker = null; };
+  const done = () => { $('balRun').disabled = $('balLower').disabled = false; btn.textContent = label; bar.hidden = true; balWorker?.terminate(); balWorker = null; };
   balWorker.onmessage = (e) => {
     if (e.data.progress !== undefined) { bar.firstElementChild.style.width = (e.data.progress * 100).toFixed(1) + '%'; return; }
     if (e.data.error) { done(); alert('Balancing failed: ' + e.data.error); return; }
@@ -322,6 +327,7 @@ $('balRun').addEventListener('click', () => {
     rebuild();
     cardOnLoad();
     showBalance(r);
+    if (lower) balSuffix = 'lowtech';
     $('balDownload').disabled = !balChanges.length;
     $('balRevert').disabled = !balChanges.length;
     done();
@@ -330,12 +336,15 @@ $('balRun').addEventListener('click', () => {
   balWorker.postMessage({
     blocks: blocks.map(({ lx, ly, lz, ux, uy, uz, index, material, look, up }) => ({ lx, ly, lz, ux, uy, uz, index, material, look, up })),
     options: { tier: +$('balTier').value, effort: +$('balEffort').value, protect: balanceProtect(), shieldShare: +$('balShield').value,
-      systems: $('balSystems').checked },
+      systems: $('balSystems').checked, lower },
   });
-});
+}
+$('balRun').addEventListener('click', () => runBalance(false));
+$('balLower').addEventListener('click', () => runBalance(true));
 $('balRevert').addEventListener('click', () => {
   blocks = originalBlocks;
   balChanges = [];
+  balSuffix = 'balanced';
   rebuild(); cardOnLoad();
   $('balResult').hidden = true; $('balDownload').disabled = true; $('balRevert').disabled = true;
 });
@@ -344,7 +353,7 @@ $('balDownload').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = (fileName.replace(/[\/:*?"<>|]+/g, '_') || 'ship') + '-balanced.xml';
+  a.download = (fileName.replace(/[\/:*?"<>|]+/g, '_') || 'ship') + '-' + balSuffix + '.xml';
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 });

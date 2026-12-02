@@ -31,6 +31,31 @@ const FILLS = [
   { id: 53, ok: (m) => m >= 1, protect: 'integrity' },
   { id: 50, ok: (m) => m >= 2, protect: 'shield' },
 ];
+// What the game builds (from player/workshop builds and the game's own plans): the lowest material each block allows,
+// and armour, which has no Naonite, Xanion or Avorion version. A plan loads with other pairs, but the game won't build them.
+const MIN_MATERIAL = { 50: 2, 55: 2, 152: 2, 153: 2, 154: 2, 51: 1, 52: 1, 53: 1, 170: 1, 171: 1, 172: 1, 173: 1, 174: 1 };
+const NOT_IN_MATERIAL = Object.fromEntries([8, 104, 105, 106, 107].map((id) => [id, [2, 4, 6]]));
+export const buildable = (id, m) => m >= (MIN_MATERIAL[id] ?? 0) && !(NOT_IN_MATERIAL[id] || []).includes(m);
+// what a block the tier can't build at all becomes: glow and glass shapes turn to hull of the same shape, cube systems
+// (shield, hyperspace core, battery, generator, integrity field) to framework for the balancer to refill
+const LOWER_SUBSTITUTE = { 152: 101, 153: 102, 154: 103, 170: 1, 171: 100, 172: 101, 173: 102, 174: 103 };
+
+// Lower tech: for every block above the tier (or in a material the game doesn't build it in), the block and material it
+// becomes: the same block in the best buildable material at or below both its own and the tier, else the best one the
+// tier builds, else a substitute. Returns Map(index -> { id, m }).
+function planLowering(blocks, tier) {
+  const plan = new Map();
+  blocks.forEach((b, i) => {
+    const id = b.index, m = b.material;
+    if (m <= tier && buildable(id, m)) return;
+    for (let k = Math.min(m, tier); k >= 0; k--) if (buildable(id, k)) return plan.set(i, { id, m: k });
+    for (let k = tier; k > m; k--) if (buildable(id, k)) return plan.set(i, { id, m: k });
+    const sub = LOWER_SUBSTITUTE[id] ?? FRAMEWORK;
+    for (let k = Math.min(m, tier); k >= 0; k--) if (buildable(sub, k)) return plan.set(i, { id: sub, m: k });
+  });
+  return plan;
+}
+
 const RATING = { acceleration: 2, turning: 25, braking: 2, powerDensity: 0.04, toughness: 2 };
 
 const rates = (id, m) => { const p = PROFILES[ID_PROFILE[id] ?? ID_PROFILE[1]]; return p[m] || p[0]; };
@@ -48,7 +73,8 @@ const energyReq = (id, m, V) => {
 };
 
 // options: { tier (0-6), protect: 'integrity' | 'shield', shieldShare (0-1), effort (seconds), systems (also rebalance
-// existing engines, thrusters, dampeners, generators, armour, integrity and shield blocks), onProgress(fraction) }
+// existing engines, thrusters, dampeners, generators, armour, integrity and shield blocks), lower (first move every block
+// down to the tier's materials; blocks the tier can't build at all become framework and join the fill), onProgress(fraction) }
 export function balanceFrames(blocks, options = {}) {
   const tier = options.tier ?? 1;
   const protect = options.protect ?? (tier >= 2 ? 'shield' : 'integrity');
@@ -63,8 +89,12 @@ export function balanceFrames(blocks, options = {}) {
   });
   // slots: whole-cube framework blocks, and with `systems` the system blocks a frame could have become
   const SYSTEM_IDS = new Set(FILLS.map((f) => f.id));
+  const lowering = options.lower ? planLowering(blocks, tier) : new Map();
   const slots = [];
-  blocks.forEach((b, i) => { if ((b.index === FRAMEWORK || (options.systems && SYSTEM_IDS.has(b.index))) && shapeFor(b.index) === 'cube') slots.push(i); });
+  blocks.forEach((b, i) => {
+    const id = lowering.get(i)?.id ?? b.index;
+    if ((id === FRAMEWORK || (options.systems && SYSTEM_IDS.has(id))) && shapeFor(id) === 'cube') slots.push(i);
+  });
   const options_ = [];
   for (const f of FILLS) {
     if (f.protect && f.protect !== protect) continue;
@@ -175,6 +205,9 @@ export function balanceFrames(blocks, options = {}) {
   }
 
   const before = stats();
+  // lower tech: swap every block down before balancing, so `before` is still the ship as loaded
+  let toFrame = 0;
+  for (const [i, { id, m }] of lowering) { set(i, id * 100 + 90 + m); if (id === FRAMEWORK && blocks[i].index !== FRAMEWORK) toFrame++; }
   const t0 = Date.now(), deadline = t0 + seconds * 1000;
   let lastReport = 0;
   const report = (f) => { const now = Date.now(); if (options.onProgress && now - lastReport > 150) { lastReport = now; options.onProgress(Math.min(1, f)); } };
@@ -216,13 +249,14 @@ export function balanceFrames(blocks, options = {}) {
   }
   const after = stats();
   const changes = [];
-  slots.forEach((i) => {
+  blocks.forEach((_, i) => {
     const c = cur[i];
     if (c.id === blocks[i].index && c.m === blocks[i].material && (c.id !== 13 || c.look === +blocks[i].look)) return;
     const ch = { i, index: c.id, material: c.m };
-    if (c.id === 13) Object.assign(ch, { look: String(c.look), up: (c.look >> 1) === 0 ? '3' : '0' });   // directional: its facing
+    if (c.id === 13 && (blocks[i].index !== 13 || c.look !== +blocks[i].look)) Object.assign(ch, { look: String(c.look), up: (c.look >> 1) === 0 ? '3' : '0' });   // directional: its facing
     changes.push(ch);
   });
   options.onProgress?.(1);
-  return { before, after, changes, slots: slots.length, protect, shieldShare, cap: PROCESSING_CAP[tier], tier };
+  return { before, after, changes, slots: slots.length, protect, shieldShare, cap: PROCESSING_CAP[tier], tier,
+    lowered: options.lower ? lowering.size : null, toFrame };
 }
