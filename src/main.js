@@ -336,7 +336,13 @@ $('balRun').addEventListener('click', () => {
     $('balRevert').disabled = !balChanges.length;
     done();
   };
-  balWorker.onerror = (e) => { done(); alert('Balancing failed: ' + e.message); };
+  balWorker.onerror = (e) => {
+    done();
+    // a worker that fails to load has no message: usually the site was updated since this page was opened, and the
+    // old build's worker file is gone
+    if (e.message) alert('Balancing failed: ' + e.message);
+    else if (confirm("Couldn't load the balancer. The site was probably updated since this page was opened. Reload now? (Download any changes first.)")) location.reload();
+  };
   balWorker.postMessage({
     blocks: blocks.map(({ lx, ly, lz, ux, uy, uz, index, material, look, up }) => ({ lx, ly, lz, ux, uy, uz, index, material, look, up })),
     options: { tier: +$('balTier').value, effort: +$('balEffort').value, protect: balanceProtect(), shieldShare: +$('balShield').value,
