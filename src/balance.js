@@ -2,11 +2,12 @@
 // Building Knowledge tier the player has. Same goals as the info card's rating bars:
 //   - every bar aimed at 3 (the middle of [4, 8) x base on a log scale)
 //   - braking at least 12 m/s2 and at least 1.5 x the acceleration
+//   - brake thrust (thrusters pushing back) at least half the engine thrust
 //   - spare power above zero (output minus the game's Req. Energy)
 //   - protection: every block inside an integrity field (before Naonite), or shields worth a share of the hull
 //   - processing power under the tier's subsystem-socket limit, so that tier's knowledge can build the ship
 // Stats come from the same engine-measured model as the card (src/shipstats.js), updated one block at a time.
-import { PROFILES, ID_PROFILE, ENERGY_REQ, FLIGHT_DRAW } from './shipstats.js';
+import { PROFILES, ID_PROFILE, ENERGY_REQ, FLIGHT_DRAW, MIN_REVERSE } from './shipstats.js';
 import { shapeFor, trianglesFor } from './shapes.js';
 
 export const TIERS = ['Iron', 'Titanium', 'Naonite', 'Trinium', 'Xanion', 'Ogonite', 'Avorion'];
@@ -23,8 +24,8 @@ const FILLS = [
   { id: 3, ok: () => true },                     // engine
   { id: 7, ok: () => true },                     // thruster: a medium push along every axis
   // directional thruster: 2.5x a thruster's turning push, but only along its facing (engine-measured), so it's placed
-  // facing sideways (yaw) or up/down (pitch); facing forward it would turn nothing
-  { id: 13, ok: () => true, looks: [0, 2] },
+  // facing sideways (yaw) or up/down (pitch); facing forward/back it turns nothing but gives brake thrust
+  { id: 13, ok: () => true, looks: [0, 2, 4] },
   { id: 15, ok: () => true },                    // inertia dampener (braking)
   { id: 52, ok: (m) => m >= 1 },                 // generator
   { id: 8, ok: (m) => ARMOR_MATS.includes(m) },  // armour
@@ -160,15 +161,16 @@ export function balanceFrames(blocks, options = {}) {
     const cx = T.mx / M, cy = T.my / M, cz = T.mz / M;
     const qx = T.sxx - M * cx * cx + T.bxx, qy = T.syy - M * cy * cy + T.byy, qz = T.szz - M * cz * cz + T.bzz;
     const I = { pitch: qy + qz, yaw: qx + qz };
-    let yaw = 0, pitch = 0;
+    let yaw = 0, pitch = 0, back = 0;
     const torque = (i, id, look) => {
       const p = B[i], rx = p.px - cx, ry = p.py - cy, rz = p.pz - cz;
       if (id === 7) {
         const S = 2 * (p.x * p.y + p.y * p.z + p.x * p.z), k = (THRUSTER_FORCE * p.V) / S;
         const fx = k * p.y * p.z, fy = k * p.x * p.z, fz = k * p.x * p.y;
-        yaw += fx * Math.abs(rz) + fz * Math.abs(rx); pitch += fy * Math.abs(rz) + fz * Math.abs(ry);
+        yaw += fx * Math.abs(rz) + fz * Math.abs(rx); pitch += fy * Math.abs(rz) + fz * Math.abs(ry); back += fz;
       } else {
         const F = DIRECTIONAL_FORCE * p.V, a = look >> 1, f = [a === 0 ? F : 0, a === 1 ? F : 0, a === 2 ? F : 0];
+        if (a === 2) back += F;
         pitch += Math.abs(ry * f[2] - rz * f[1]); yaw += Math.abs(rz * f[0] - rx * f[2]);
       }
     };
@@ -180,6 +182,7 @@ export function balanceFrames(blocks, options = {}) {
       acceleration: kg ? T.thrust / kg : 0,
       turning: (rate(yaw, I.yaw) + rate(pitch, I.pitch)) / 2,
       braking: kg ? T.damp / kg : 0,
+      reverse: T.thrust ? Math.max(MIN_REVERSE, back / T.thrust) : 0,
       powerDensity: M ? spare / 1e9 / (M / 1000) : 0,
       toughness: volume ? (T.durability + T.shield) / volume : 0,
       spare, processing: T.proc, shieldShare: T.shield / (T.durability || 1), uncovered,
@@ -198,6 +201,7 @@ export function balanceFrames(blocks, options = {}) {
       L += d * d + (v < t.lo || v >= t.hi ? 4 + 4 * Math.abs(d) : 0);
     }
     if (s.acceleration > 0 && s.braking < 1.5 * s.acceleration) L += 4 + 8 * Math.log2((1.5 * s.acceleration) / Math.max(s.braking, 0.1));
+    if (s.acceleration > 0 && s.reverse < 0.5) L += 4 + 8 * Math.log2(0.5 / s.reverse);
     if (protect === 'integrity') { if (s.uncovered > 0) L += 30 + 0.5 * s.uncovered; }
     else if (s.shieldShare < shieldShare) L += 20 + 60 * (shieldShare - s.shieldShare);
     if (s.processing > cap) L += 50 + 400 * (s.processing / cap - 1);

@@ -24,6 +24,11 @@ const THRUSTER_FORCE = 3e7;      // N per m3, id 7, split by face area
 // the steady figure the game itself shows for a design, not a worst case.
 export const FLIGHT_DRAW = { 3: 3.7e6 };
 const DIRECTIONAL_FORCE = 1.25e7; // N per m3, id 13
+// Brake thrust (the engine's Engine.reverseThrust x thrust): the thrusters' push along z, both ways count. Omni
+// thrusters give their z share (as split below, ~5 MN/m3 for a cube), directional thrusters facing z their full
+// 12.5 MN/m3; the engine floors it at 0.1 x thrust (engine-measured on Skiff and Miner0 variants, within ~5%).
+// Inertia dampeners do not count here: the game's "Your brake thrust is poor" hint names thrusters for it.
+export const MIN_REVERSE = 0.1;
 
 function rates(index, material) {
   const p = PROFILES[ID_PROFILE[index] ?? ID_PROFILE[1]];
@@ -32,7 +37,7 @@ function rates(index, material) {
 
 export function shipStats(blocks) {
   const t = { mass: 0, durability: 0, thrust: 0, inertiaDampening: 0, energyYield: BASE_ENERGY, storableEnergy: BASE_BATTERY,
-    shield: 0, processingPower: 0, cargoHold: 0, hyperspacePower: 0, yaw: 0, pitch: 0, roll: 0, energyRequired: 0, energyFlight: 0 };
+    shield: 0, processingPower: 0, cargoHold: 0, hyperspacePower: 0, yaw: 0, pitch: 0, roll: 0, brakeThrust: 0, energyRequired: 0, energyFlight: 0 };
   const parts = [];
   let cx = 0, cy = 0, cz = 0;
   let sxx = 0, syy = 0, szz = 0, bxx = 0, byy = 0, bzz = 0; // second moments for the inertia tensor
@@ -68,6 +73,7 @@ export function shipStats(blocks) {
       t.yaw += fx * Math.abs(rz) + fz * Math.abs(rx);
       t.pitch += fy * Math.abs(rz) + fz * Math.abs(ry);
       t.roll += fx * Math.abs(ry) + fy * Math.abs(rx);
+      t.brakeThrust += fz;
     } else {
       const F = DIRECTIONAL_FORCE * p.V;
       const a = p.look >> 1; // 0,1 -> x; 2,3 -> y; 4,5 -> z
@@ -76,8 +82,11 @@ export function shipStats(blocks) {
       t.pitch += Math.abs(ry * f[2] - rz * f[1]);
       t.yaw += Math.abs(rz * f[0] - rx * f[2]);
       t.roll += Math.abs(rx * f[1] - ry * f[0]);
+      if (a === 2) t.brakeThrust += F;
     }
   }
+  t.brakeThrust = Math.max(MIN_REVERSE * t.thrust, t.brakeThrust);
+  t.reverseThrust = t.thrust ? t.brakeThrust / t.thrust : 0;   // the engine's Engine(ship).reverseThrust
   t.energyInFlight = t.energyRequired + t.energyFlight; // the in-game stats panel's "Req. Energy"
   return t;
 }
@@ -89,7 +98,9 @@ export function derivedStats(t, volume) {
   return {
     acceleration: kg ? t.thrust / kg : 0,                         // m/s^2
     turning: (turnRate('yaw') + turnRate('pitch')) / 2,           // deg/s^2, steering axes
-    braking: kg ? t.inertiaDampening / kg : 0,                    // m/s^2
+    braking: kg ? t.inertiaDampening / kg : 0,                    // m/s^2, inertia dampeners
+    brakeThrust: kg ? t.brakeThrust / kg : 0,                     // m/s^2, thrusters pushing back (game's "brake thrust")
+    reverseThrust: t.reverseThrust,                               // brake thrust / engine thrust
     spareEnergy: t.energyYield - t.energyInFlight,                // W left after Req. Energy (for turrets)
     powerDensity: t.mass ? (t.energyYield - t.energyInFlight) / 1e9 / (t.mass / 1000) : 0, // spare GW per kt in flight
     toughness: volume ? (t.durability + t.shield) / volume : 0,   // HP per m^3
