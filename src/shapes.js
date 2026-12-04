@@ -50,8 +50,8 @@ assign('twisted1',    [108]);
 assign('twisted2',    [109]);
 assign('flatCorner',  [112]);
 // Newer families, worked out from per-id volumes measured on a local game server: armour, smart, glow and glass
-// twisted/flat corners, and the patterned hull/armour families that repeat cube, edge, corner 1-3, flat,
-// twisted 1, twisted 2 (the order the game's block list names them).
+// twisted/flat corners, and the patterned hull/armour families that repeat cube, edge, corner 1-3 and then
+// the three twisted/flat corners (order below).
 assign('twisted1',    [110, 118, 155, 175]);
 assign('twisted2',    [111, 119, 156, 176]);
 assign('flatCorner',  [113, 120, 157, 177]);
@@ -61,7 +61,10 @@ assign('innerCorner', [116, 193]);
 assign('outerCorner', [117, 194]);
 for (const f of [122, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310]) {
   assign('edge', [f + 1]); assign('corner', [f + 2]); assign('innerCorner', [f + 3]); assign('outerCorner', [f + 4]);
-  assign('flatCorner', [f + 5]); assign('twisted1', [f + 6]); assign('twisted2', [f + 7]);
+  // Checked by ray-casting single blocks in the engine (PlanBspTree.intersectRay, all 24 orientations):
+  // the 122 family runs flat, twisted 1, twisted 2; the 210-310 families run twisted 1, twisted 2, flat.
+  const order = f === 122 ? ['flatCorner', 'twisted1', 'twisted2'] : ['twisted1', 'twisted2', 'flatCorner'];
+  order.forEach((shape, k) => assign(shape, [f + 5 + k]));
 }
 
 export function shapeFor(index) {
